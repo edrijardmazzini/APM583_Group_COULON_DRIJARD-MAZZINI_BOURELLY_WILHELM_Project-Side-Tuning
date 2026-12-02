@@ -1,0 +1,37 @@
+=================================================================
+  FINAL_RUNS  —  seed=0  device=cuda
+  Epochs=10 | Train=262144 | Val=2000 | Test=32768
+  Sorties → scripts/results/final_full/seed0
+=================================================================
+
+─────────────────────────────────────────────────────────────────
+  [ADAPTER]  Adapters bottleneck 64 après chaque stage RN50
+  Trainable params : 507,394
+─────────────────────────────────────────────────────────────────
+  ✓ train=95.87%  val=88.15% (AUC 0.958)  test=82.82% (AUC 0.932)  3296s
+  Checkpoint → scripts/results/final_full/seed0\final_adapter.pth
+
+─────────────────────────────────────────────────────────────────
+  [FINETUNE]  Fine-tuning complet RN50
+  Trainable params : 23,512,130
+─────────────────────────────────────────────────────────────────
+  ✓ train=98.31%  val=86.90% (AUC 0.945)  test=82.55% (AUC 0.919)  4617s
+  Checkpoint → scripts/results/final_full/seed0\final_finetune.pth
+
+─────────────────────────────────────────────────────────────────
+  [SIDETUNE]  Side-Tuning RN50 + side Large + merge MLP
+  Trainable params : 2,931,458
+─────────────────────────────────────────────────────────────────
+  ✓ train=94.81%  val=89.40% (AUC 0.950)  test=82.76% (AUC 0.927)  4007s
+  Checkpoint → scripts/results/final_full/seed0\final_sidetune.pth
+
+=================================================================
+  RÉSULTATS FINAUX — seed 0
+=================================================================
+  Méthode                  Val Acc  Test Acc  Train Acc      Params   Time
+  ────────────────────────────────────────────────────────────────────────
+  sidetune                  89.40%    82.76%     94.81%   2,931,458  4007s ★
+  adapter                   88.15%    82.82%     95.87%     507,394  3296s
+  finetune                  86.90%    82.55%     98.31%  23,512,130  4617s
+
+  JSON → scripts/results/final_full/seed0\results.json

@@ -1,0 +1,189 @@
+{
+  "runs": [
+    "scripts/results/final_full/seed0"
+  ],
+  "methods": {
+    "adapter": {
+      "n_runs": 1,
+      "val_acc": {
+        "mean": 88.14999999999999,
+        "std": 0.0,
+        "values": [
+          88.14999999999999
+        ]
+      },
+      "val_auc": {
+        "mean": 0.9583569708375731,
+        "std": 0.0,
+        "values": [
+          0.9583569708375731
+        ]
+      },
+      "test_acc": {
+        "mean": 82.8216552734375,
+        "std": 0.0,
+        "values": [
+          82.8216552734375
+        ]
+      },
+      "test_auc": {
+        "mean": 0.9322886809041551,
+        "std": 0.0,
+        "values": [
+          0.9322886809041551
+        ]
+      },
+      "train_acc": {
+        "mean": 95.87032318115234,
+        "std": 0.0,
+        "values": [
+          95.87032318115234
+        ]
+      },
+      "n_params": {
+        "mean": 507394.0,
+        "std": 0.0,
+        "values": [
+          507394
+        ]
+      },
+      "time": {
+        "mean": 3296.0,
+        "std": 0.0,
+        "values": [
+          3296
+        ]
+      }
+    },
+    "finetune": {
+      "n_runs": 1,
+      "val_acc": {
+        "mean": 86.9,
+        "std": 0.0,
+        "values": [
+          86.9
+        ]
+      },
+      "val_auc": {
+        "mean": 0.9451114639644372,
+        "std": 0.0,
+        "values": [
+          0.9451114639644372
+        ]
+      },
+      "test_acc": {
+        "mean": 82.5531005859375,
+        "std": 0.0,
+        "values": [
+          82.5531005859375
+        ]
+      },
+      "test_auc": {
+        "mean": 0.9188979492560011,
+        "std": 0.0,
+        "values": [
+          0.9188979492560011
+        ]
+      },
+      "train_acc": {
+        "mean": 98.3102035522461,
+        "std": 0.0,
+        "values": [
+          98.3102035522461
+        ]
+      },
+      "n_params": {
+        "mean": 23512130.0,
+        "std": 0.0,
+        "values": [
+          23512130
+        ]
+      },
+      "time": {
+        "mean": 4617.0,
+        "std": 0.0,
+        "values": [
+          4617
+        ]
+      }
+    },
+    "sidetune": {
+      "n_runs": 1,
+      "val_acc": {
+        "mean": 89.4,
+        "std": 0.0,
+        "values": [
+          89.4
+        ]
+      },
+      "val_auc": {
+        "mean": 0.9502346741426214,
+        "std": 0.0,
+        "values": [
+          0.9502346741426214
+        ]
+      },
+      "test_acc": {
+        "mean": 82.763671875,
+        "std": 0.0,
+        "values": [
+          82.763671875
+        ]
+      },
+      "test_auc": {
+        "mean": 0.9274728612831615,
+        "std": 0.0,
+        "values": [
+          0.9274728612831615
+        ]
+      },
+      "train_acc": {
+        "mean": 94.80571746826172,
+        "std": 0.0,
+        "values": [
+          94.80571746826172
+        ]
+      },
+      "n_params": {
+        "mean": 2931458.0,
+        "std": 0.0,
+        "values": [
+          2931458
+        ]
+      },
+      "time": {
+        "mean": 4007.0,
+        "std": 0.0,
+        "values": [
+          4007
+        ]
+      }
+    }
+  },
+  "mcnemar": [
+    {
+      "run": "scripts/results/final_full/seed0",
+      "a": "adapter",
+      "b": "finetune",
+      "a_only": 1496,
+      "b_only": 1408,
+      "p_value": 0.10641666549355536
+    },
+    {
+      "run": "scripts/results/final_full/seed0",
+      "a": "adapter",
+      "b": "sidetune",
+      "a_only": 1406,
+      "b_only": 1387,
+      "p_value": 0.7334159885529915
+    },
+    {
+      "run": "scripts/results/final_full/seed0",
+      "a": "finetune",
+      "b": "sidetune",
+      "a_only": 1700,
+      "b_only": 1769,
+      "p_value": 0.2482774887791068
+    }
+  ]
+}

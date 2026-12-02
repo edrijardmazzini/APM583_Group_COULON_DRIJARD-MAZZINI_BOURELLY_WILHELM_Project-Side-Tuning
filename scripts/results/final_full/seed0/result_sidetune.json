@@ -1,0 +1,20 @@
+{
+  "method": "sidetune",
+  "description": "Side-Tuning RN50 + side Large + merge MLP",
+  "train_acc": 94.80571746826172,
+  "train_acc_last": 97.10845947265625,
+  "time": 4007,
+  "val_acc": 89.4,
+  "val_loss": 0.38980972504615785,
+  "val_auc": 0.9502346741426214,
+  "val_n": 2000,
+  "test_acc": 82.763671875,
+  "test_loss": 0.6198665313804668,
+  "test_auc": 0.9274728612831615,
+  "test_n": 32768,
+  "n_params": 2931458,
+  "epochs": 10,
+  "seed": 0,
+  "train_subset": 262144,
+  "lr": 0.001
+}

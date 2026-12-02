@@ -20,6 +20,9 @@ def base_parser(description, epochs, train_subset, experiment):
     p.add_argument('--seed', type=int, default=0, help='seed des sous-ensembles, du mélange et des poids')
     p.add_argument('--eval_test', action='store_true', help='évalue aussi sur le jeu de test')
     p.add_argument('--save_ckpt', action='store_true', help='sauvegarde les poids (.pth)')
+    p.add_argument('--lazy', action='store_true',
+                   help='lit le train à la volée depuis le h5 au lieu de le charger en RAM (split complet)')
+    p.add_argument('--num_workers', type=int, default=0, help='workers du DataLoader train')
     p.add_argument('--data_dir', default=DATA_DIR)
     p.add_argument('--out_dir', default=None,
                    help=f'défaut : scripts/results/{experiment}/seed<seed>')
@@ -35,11 +38,11 @@ def setup(args):
     logger = TeeLogger(os.path.join(args.out_dir, 'log.txt'), mode='a' if getattr(args, 'resume', False) else 'w')
     device = get_device()
 
-    def loader(split, n, shuffle):
+    def loader(split, n, shuffle, **kw):
         return make_loader(split, n=n or None, seed=args.seed, batch_size=args.batch_size,
-                           shuffle=shuffle, data_dir=args.data_dir)
+                           shuffle=shuffle, data_dir=args.data_dir, **kw)
 
-    dl_train = loader('train', args.train_subset, True)
+    dl_train = loader('train', args.train_subset, True, in_memory=not args.lazy, num_workers=args.num_workers)
     eval_loaders = {'val': loader('val', args.val_subset, False)}
     if args.eval_test:
         eval_loaders['test'] = loader('test', args.test_subset, False)

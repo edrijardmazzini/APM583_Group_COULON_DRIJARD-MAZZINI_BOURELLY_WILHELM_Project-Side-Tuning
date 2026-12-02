@@ -1,0 +1,20 @@
+{
+  "method": "finetune",
+  "description": "Fine-tuning complet RN50",
+  "train_acc": 98.3102035522461,
+  "train_acc_last": 99.68948364257812,
+  "time": 4617,
+  "val_acc": 86.9,
+  "val_loss": 0.9471527185440064,
+  "val_auc": 0.9451114639644372,
+  "val_n": 2000,
+  "test_acc": 82.5531005859375,
+  "test_loss": 1.3127535481858246,
+  "test_auc": 0.9188979492560011,
+  "test_n": 32768,
+  "n_params": 23512130,
+  "epochs": 10,
+  "seed": 0,
+  "train_subset": 262144,
+  "lr": 0.0001
+}

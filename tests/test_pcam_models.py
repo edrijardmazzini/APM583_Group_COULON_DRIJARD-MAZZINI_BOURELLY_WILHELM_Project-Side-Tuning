@@ -41,4 +41,4 @@ def test_march_checkpoints_load_strictly(method):
     if not os.path.exists(path):
         pytest.skip(f'{path} absent')
     model = build_model(method, pretrained=False)
-    model.load_state_dict(torch.load(path, map_location='cpu'), strict=True)
+    model.load_state_dict(torch.load(path, map_location='cpu', weights_only=True), strict=True)

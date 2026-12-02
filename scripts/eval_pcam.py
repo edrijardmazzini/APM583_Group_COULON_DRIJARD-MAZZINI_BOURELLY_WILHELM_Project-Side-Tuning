@@ -53,7 +53,7 @@ def main():
     for path in args.ckpt:
         name = args.model or infer_model(path)
         model = build_model(name, pretrained=False)
-        model.load_state_dict(torch.load(path, map_location='cpu'), strict=True)
+        model.load_state_dict(torch.load(path, map_location='cpu', weights_only=True), strict=True)
         res = {'method': name, 'ckpt': os.path.relpath(path)}
         for split, loader in loaders.items():
             ev = evaluate(model, loader, device, return_preds=args.preds_dir is not None, desc=f'{split} [{name}]')

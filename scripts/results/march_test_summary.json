@@ -1,0 +1,126 @@
+{
+  "runs": [
+    "scripts/results/final_test_results.json"
+  ],
+  "methods": {
+    "adapter": {
+      "n_runs": 1,
+      "val_acc": {
+        "mean": 87.921142578125,
+        "std": 0.0,
+        "values": [
+          87.921142578125
+        ]
+      },
+      "val_auc": {
+        "mean": 0.9550160537608419,
+        "std": 0.0,
+        "values": [
+          0.9550160537608419
+        ]
+      },
+      "test_acc": {
+        "mean": 82.3455810546875,
+        "std": 0.0,
+        "values": [
+          82.3455810546875
+        ]
+      },
+      "test_auc": {
+        "mean": 0.9140572987079905,
+        "std": 0.0,
+        "values": [
+          0.9140572987079905
+        ]
+      }
+    },
+    "finetune": {
+      "n_runs": 1,
+      "val_acc": {
+        "mean": 87.3870849609375,
+        "std": 0.0,
+        "values": [
+          87.3870849609375
+        ]
+      },
+      "val_auc": {
+        "mean": 0.9499246915171131,
+        "std": 0.0,
+        "values": [
+          0.9499246915171131
+        ]
+      },
+      "test_acc": {
+        "mean": 84.112548828125,
+        "std": 0.0,
+        "values": [
+          84.112548828125
+        ]
+      },
+      "test_auc": {
+        "mean": 0.936070342985715,
+        "std": 0.0,
+        "values": [
+          0.936070342985715
+        ]
+      }
+    },
+    "sidetune": {
+      "n_runs": 1,
+      "val_acc": {
+        "mean": 85.235595703125,
+        "std": 0.0,
+        "values": [
+          85.235595703125
+        ]
+      },
+      "val_auc": {
+        "mean": 0.9448216150882222,
+        "std": 0.0,
+        "values": [
+          0.9448216150882222
+        ]
+      },
+      "test_acc": {
+        "mean": 82.65380859375,
+        "std": 0.0,
+        "values": [
+          82.65380859375
+        ]
+      },
+      "test_auc": {
+        "mean": 0.9363559684956165,
+        "std": 0.0,
+        "values": [
+          0.9363559684956165
+        ]
+      }
+    }
+  },
+  "mcnemar": [
+    {
+      "run": "scripts/results/final_test_results.json",
+      "a": "adapter",
+      "b": "finetune",
+      "a_only": 1207,
+      "b_only": 1786,
+      "p_value": 3.040742788411946e-26
+    },
+    {
+      "run": "scripts/results/final_test_results.json",
+      "a": "adapter",
+      "b": "sidetune",
+      "a_only": 2072,
+      "b_only": 2173,
+      "p_value": 0.12481479730672221
+    },
+    {
+      "run": "scripts/results/final_test_results.json",
+      "a": "finetune",
+      "b": "sidetune",
+      "a_only": 2312,
+      "b_only": 1834,
+      "p_value": 1.206120604818016e-13
+    }
+  ]
+}

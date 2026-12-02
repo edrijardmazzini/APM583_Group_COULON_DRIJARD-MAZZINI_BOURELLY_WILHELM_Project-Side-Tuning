@@ -1,0 +1,38 @@
+[
+  {
+    "method": "adapter",
+    "ckpt": "scripts\\results\\final_adapter.pth",
+    "val_acc": 87.921142578125,
+    "val_loss": 0.3530344322207384,
+    "val_auc": 0.9550160537608419,
+    "val_n": 32768,
+    "test_acc": 82.3455810546875,
+    "test_loss": 0.5818367326282896,
+    "test_auc": 0.9140572987079905,
+    "test_n": 32768
+  },
+  {
+    "method": "finetune",
+    "ckpt": "scripts\\results\\final_finetune.pth",
+    "val_acc": 87.3870849609375,
+    "val_loss": 0.6359887430680828,
+    "val_auc": 0.9499246915171131,
+    "val_n": 32768,
+    "test_acc": 84.112548828125,
+    "test_loss": 0.8029743933075224,
+    "test_auc": 0.936070342985715,
+    "test_n": 32768
+  },
+  {
+    "method": "sidetune",
+    "ckpt": "scripts\\results\\final_sidetune.pth",
+    "val_acc": 85.235595703125,
+    "val_loss": 0.3794051524164388,
+    "val_auc": 0.9448216150882222,
+    "val_n": 32768,
+    "test_acc": 82.65380859375,
+    "test_loss": 0.43658038073044736,
+    "test_auc": 0.9363559684956165,
+    "test_n": 32768
+  }
+]

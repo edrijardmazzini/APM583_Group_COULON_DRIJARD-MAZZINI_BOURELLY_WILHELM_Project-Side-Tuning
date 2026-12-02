@@ -1,0 +1,538 @@
+% il existe plusieures classes de documents
+% pour des documents plus longs, vous pouvez utiliser
+% book ou report
+\documentclass[a4paper]{article} 
+
+
+
+% vous pouvez changer les paramètres : voici les options dispoinibles :
+% - a4paper
+% - fancysections
+% - notitlepage ou titlepage
+% - onside ou twoside selon si vous voulez l'imprimer en recto-verso ou en recto
+% - sectionmark
+% - chaptermark (pour les 
+% - pagenumber
+% - enmanquedinspiration
+% en cas de doutes, pas de doutes, la documentation est sur :
+%  https://gitlab.binets.fr/typographix/polytechnique/-/blob/master/source/polytechnique.pdf
+\usepackage[a4paper,  fancysections,  titlepage]{polytechnique}
+\usepackage[french]{babel}
+\usepackage[T1]{fontenc}
+\usepackage{blindtext}
+\usepackage[hidelinks]{hyperref}
+\usepackage{amsmath, amssymb}
+\usepackage{float}
+
+% nous avons défini deux commandes :
+\newcommand{\code}[1]{%
+    \mbox{\ttfamily%
+        \detokenize{#1}%
+    }%
+}
+
+\newcommand{\resultat}[1]{%
+    \quad \rightsquigarrow \quad #1%
+}
+
+\author{\normalfont{Emile DRIJARD-MAZZINI, Andréa BOURELLY, Benjamin WILHELM \& Nolan COULON} \\ {\normalfont\itshape Promotion X2023}}
+\date{\today}
+\title{Side-tuning: Network Adaptation via Additive Side Networks}
+\subtitle{APM52183EP - Apprentissage profond de la théorie à la pratique \\ \normalfont\itshape{Projet 2025-2026} }%
+% pour changer de logo, ajoutez l'image dans un fomat PDF
+% ou image en la glissant à droite et remplacez typographix
+% par le nom de l'image, si vous ne voulez pas de logo, 
+% supprimze la ligne. 
+
+
+
+
+
+
+
+
+
+
+\begin{document}
+	\maketitle 
+
+
+
+
+
+
+
+    
+	\tableofcontents
+
+
+
+
+
+
+
+
+
+    
+    \newpage
+    \section*{Introduction}
+
+
+    L'adaptation de réseaux de neurones pré-entraînés est une problématique centrale en apprentissage automatique, notamment dans des contextes où les données sont limitées et où l'apprentissage doit être continu. Les approches classiques telles que le \textit{fine-tuning} ou l'extraction de caractéristiques fixes souffrent respectivement de \textbf{l'oubli catastrophique} et de \textbf{performances sous-optimales}.
+    \bigskip
+    
+    Le projet initial \cite{article} propose donc l'alternative du \textbf{side-tuning}, une méthode qui adjoint un réseau léger et entraînable à un réseau pré-entraîné figé, dont les sorties sont fusionnées selon une méthode choisie. Cette approche a pour objectif d'éviter l'oubli catastrophique et de réduire le surapprentissage tout en restant simple à mettre en œuvre.
+    \bigskip
+    
+    Dans ce projet, nous reproduisons et étendons les expériences du papier sur le benchmark {iCIFAR} --- CIFAR-100 découpé en 10 tâches séquentielles de 10 classes chacune --- avec un ResNet-44 pré-entraîné sur CIFAR-10 comme base et un FCN à 4 couches distillé depuis ce ResNet-44 comme side network. Nous commençons par \textbf{reproduire et comparer} les résultats de l'article \cite{article} aux baselines de référence (fine-tuning, extraction de features, réseaux indépendants). Nous analysons ensuite \textbf{l'influence des choix méthodologiques} - optimiseur, méthode de fusion, structure du réseau - pour mieux comprendre ce qui gouverne les performances du modèle. Enfin, nous \textbf{étendons la méthode} à deux nouveaux datasets (STL-10 et FashionMNIST) pour évaluer sa capacité de généralisation hors de son contexte d'origine.   
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    
+	\section{Reproduction et comparaison}
+	
+	\subsection{Reproduction des résultats}
+	
+	\subsection{Comparaison avec les autres modèles}
+
+    Le graphique~\ref{fig:comparaison_globale} résume les performances finales des quatre méthodes sur iCIFAR. Les résultats montrent que les méthodes qui gèlent la base (features, sidetune, independent) surpassent massivement le fine-tuning, dont la moyenne finale de \textbf{22.8\%} montre l'oubli catastrophique.
+
+    \begin{figure}[h]
+        \centering
+        \includegraphics[width=0.65\textwidth]{comparaison_globale.jpeg}
+        \caption{Accuracy moyenne finale et oubli moyen par méthode sur iCIFAR-100.}
+        \label{fig:comparaison_globale}
+    \end{figure}
+    
+    \paragraph{Fine-tuning.} Avec une accuracy moyenne finale de \textbf{22.8\%} et un oubli moyen de \textbf{61.8\%}, le fine-tuning illustre parfaitement le problème de l'oubli catastrophique. Le graphique \textit{Best vs Final} (voir annexe) révèle que chaque tâche atteint une bonne performance lors de son apprentissage (entre 72\% et 88\%), avant d'être presque entièrement oubliée dès que les tâches suivantes sont introduites. Seule T9, dernière tâche apprise, conserve sa performance (88\%). L'oubli est particulièrement prononcé pour les premières tâches (T0 : 79.5 \%, T3 : 79.0\%), qui ont subi le plus grand nombre de mises à jour destructrices.
+    
+    \paragraph{Feature Extraction.} En gelant entièrement la base et en n'entraînant qu'un classifieur linéaire, cette méthode élimine complètement l'oubli catastrophique --- la performance de chaque tâche reste stable une fois apprise (voir annexe). La moyenne finale atteint \textbf{57.3\%}, soit plus du double du fine-tuning. Cependant, la capacité d'adaptation est limitée : les features du ResNet-44, optimisées pour CIFAR-10, ne sont combinées que linéairement, ce qui plafonne les performances sur les nouvelles classes de CIFAR-100.
+    
+    \paragraph{Side-Tuning.} Side-Tuning atteint une accuracy moyenne finale de \textbf{67.3\%}, soit un gain de \textbf{+10 points} par rapport à l'extraction de features. Comme l'illustre le graphique \textit{Best vs Final} (voir annexe), les performances finales et maximales coïncident parfaitement pour chaque tâche --- preuve que le gel de la base garantit une absence totale d'oubli. Ce gain sur les features s'explique par la capacité non-linéaire du side network, qui apprend des représentations complémentaires adaptées à chaque tâche au-delà de ce qu'une simple projection linéaire peut capturer.
+    
+    \paragraph{Réseaux indépendants.} Avec \textbf{85.4\%} de moyenne finale, les réseaux indépendants constituent la borne supérieure de cette comparaison. Ils ne souffrent d'aucun oubli par construction --- chaque tâche dispose de son propre réseau complet --- et atteignent les meilleures performances sur toutes les tâches (entre 82\% et 90\%). Cependant, ce résultat a un coût: le nombre de paramètres croît linéairement avec le nombre de tâches, rendant cette approche bien plus lourde.
+    
+    \paragraph{Bilan.} Le tableau~\ref{tab:comparaison} synthétise les résultats. Side-Tuning offre le meilleur compromis : il surpasse de loin le fine-tuning et l'extraction de features, ne souffre d'aucun oubli catastrophique, et n'est qu'à \textbf{18 points} des réseaux indépendants tout en utilisant une fraction de leurs paramètres.
+    
+    \begin{table}[h]
+    \centering
+    \begin{tabular}{lcccc}
+    \hline
+    \textbf{Méthode} & \textbf{Acc. moy. finale} & \textbf{Oubli moyen} & \textbf{Oubli catastrophique} & \textbf{Paramètres} \\
+    \hline
+    Independent  & 85.4\% & 0\%     & Non & $\times$10 \\
+    Side-Tuning  & 67.3\% & 0\%     & Non & $\times$1.3 \\
+    Features     & 57.3\% & 0\%    & Non & $\times$1.001 \\
+    Fine-tuning  & 22.8\% & 61.8\%  & Oui & $\times$1 \\
+    \hline
+    \end{tabular}
+    \caption{Comparaison des quatre méthodes sur iCIFAR-100.}
+    \label{tab:comparaison}
+    \end{table}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    
+    \section{Influence des méthodes et paramètres}
+	
+	\subsection{Optimiseur et learning rate}
+
+    Nous avons comparé trois optimiseurs (SGD, Adam, AdamW) sur une gamme de learning rates 
+    allant de $10^{-4}$ à $10^{-1}$, en faisant varier également le weight decay. Le critère 
+    principal est l'accuracy moyenne sur toutes les tâches (\textit{avg\_top1}), le forgetting étant nul dans tous les cas (tableau~\ref{tab:optimizer}).
+    
+    \begin{table}[h]
+\centering
+\caption{Comparaison des optimiseurs et learning rates sur iCIFAR}
+\label{tab:optimizer}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lcccc}
+\hline
+\textbf{Optimiseur} & \textbf{lr} & \textbf{Weight decay} & \textbf{Momentum} & \textbf{Avg top-1 (\%)} \\
+\hline
+SGD   & $10^{-1}$ & $10^{-4}$ & 0.9 & \textbf{71.31} \\
+Adam  & $10^{-2}$ & $0$       & --  & 71.10          \\
+SGD   & $10^{-2}$ & $10^{-4}$ & 0.9 & 69.02          \\
+Adam  & $10^{-3}$ & $0$       & --  & 67.45          \\
+Adam  & $10^{-3}$ & $10^{-4}$ & --  & 67.44          \\
+AdamW & $10^{-3}$ & $10^{-2}$ & --  & 67.35          \\
+AdamW & $10^{-3}$ & $10^{-3}$ & --  & 67.34          \\
+Adam  & $10^{-3}$ & $10^{-5}$ & --  & 67.27          \\
+SGD   & $10^{-3}$ & $10^{-4}$ & 0.9 & 53.76          \\
+AdamW & $10^{-4}$ & $10^{-2}$ & --  & 39.96          \\
+Adam  & $10^{-4}$ & $0$       & --  & 39.95          \\
+\hline
+\end{tabular}%
+}
+\end{table}
+        
+    \paragraph{SGD avec momentum.}
+    Le SGD avec momentum se révèle le meilleur optimiseur à condition d'utiliser un learning 
+    rate suffisamment élevé. La configuration $\text{lr} = 10^{-1}$, $\text{momentum} = 0.9$ 
+    atteint la meilleure performance avec $\mathbf{71.31\%}$, suivie de $\text{lr} = 10^{-2}$ 
+    à $69.02\%$. En revanche, le SGD s'avère très sensible à ce paramètre~: descendre à 
+    $\text{lr} = 10^{-3}$ fait chuter l'accuracy à seulement $53.76\%$, soit une dégradation 
+    de près de 18 points.
+    
+    \paragraph{Adam.}
+    Adam offre un comportement plus robuste face aux variations de learning rate. Avec 
+    $\text{lr} = 10^{-2}$, il atteint $71.10\%$, un résultat très proche du meilleur SGD. 
+    À $\text{lr} = 10^{-3}$, il se stabilise autour de $67.3$--$67.5\%$ quelle que soit la 
+    valeur de weight decay testée ($0$, $10^{-5}$, $10^{-4}$), ce qui témoigne d'une bonne 
+    insensibilité à ce hyperparamètre secondaire.
+    
+    \paragraph{AdamW.}
+    AdamW produit des résultats légèrement inférieurs à Adam dans toutes les configurations 
+    testées ($67.34$--$67.35\%$ à $\text{lr} = 10^{-3}$), sans apporter de gain notable 
+    malgré la régularisation explicite par weight decay.
+    
+    \paragraph{Effet d'un learning rate trop faible.}
+    Un learning rate de $10^{-4}$ pénalise fortement tous les optimiseurs~: Adam et AdamW 
+    tombent autour de $39.95$--$39.96\%$, confirmant que le réseau \textit{side} ne converge 
+    pas suffisamment en un nombre fixe d'époques.
+    
+    \paragraph{Conclusion.}
+    Nous retenons \textbf{SGD} avec $\text{lr} = 10^{-1}$ et $\text{momentum} = 0.9$ comme 
+    configuration optimale, offrant la meilleure accuracy tout en restant simple. Adam avec 
+    $\text{lr} = 10^{-2}$ constitue une bonne alternative si l'on souhaite moins de 
+    sensibilité au choix du learning rate.
+        
+	\subsection{Merge method}
+
+    \subsection{Structure du réseau}
+
+
+% ══════════════════════════════════════════════════════════════════════════════
+% SECTION 3 — À insérer avant \section*{Conclusion}
+% ══════════════════════════════════════════════════════════════════════════════
+%
+% FIGURES EN ANNEXE — consignes d'insertion (voir fin de ce fichier)
+%
+% ══════════════════════════════════════════════════════════════════════════════
+
+\section{Extension à PatchCamelyon : shift de domaine sévère}
+
+Les expériences précédentes ont été conduites sur iCIFAR-100, un benchmark
+d'images naturelles proche de la distribution d'ImageNet sur laquelle la base
+est pré-entraînée. Nous évaluons ici le comportement de side-tuning dans un
+contexte de \textbf{shift de domaine sévère} : la classification histologique
+de métastases sur le dataset PatchCamelyon (\textsc{PCam}).
+
+\subsection{Le dataset PatchCamelyon}
+
+\textsc{PCam}~\cite{veeling2018pcam} est un dataset de classification binaire
+d'images histologiques ($96\times96$ px, colorées hématoxyline-éosine) de ganglions
+lymphatiques. Le label indique la présence de tissu tumoral dans la région centrale
+du patch. Le dataset comprend 262\,144 images d'entraînement, parfaitement équilibré
+(50/50), ce qui rend l'accuracy directement interprétable (voir annexe~\ref{ann:pcam_samples}).
+
+Ce contexte diffère fondamentalement d'iCIFAR : les features ImageNet --- textures,
+objets, scènes --- ne sont a priori pas pertinentes pour distinguer des structures
+cellulaires microscopiques. Side-tuning est ici testé dans le scénario qu'il est
+censé le mieux gérer : une base peu adaptée au domaine cible.
+
+\subsection{Acte 1 --- Faibles données : side-tuning résiste à l'overfitting}
+
+Sur 10k images et 5 epochs, le fine-tuning atteint \textbf{87.5\%} grâce à ses
+23.5M paramètres entraînables. Mais à 20 epochs, il s'effondre à \textbf{79.2\%}
+(train : 92.9\%), signe d'un overfitting sévère --- l'exact problème qu'iCIFAR
+masquait par son format séquentiel. Side-tuning, avec seulement 160k paramètres,
+reste stable à \textbf{81.2\%} quelle que soit la durée d'entraînement
+(voir annexe~\ref{ann:pcam_baselines}).
+
+\subsection{Acte 2 --- Ablation et optimisation du side network}
+
+Nous explorons l'impact de trois axes de conception sur 20k images~:
+
+\paragraph{Méthode de fusion.} La fusion MLP (concaténation des features base et
+side, projection non-linéaire) surpasse la fusion scalaire $\alpha$ de \textbf{+6.7 points}
+(83.7\% vs 77.1\%). La combinaison non-linéaire s'avère nettement plus expressive
+qu'un simple scalaire global.
+
+\paragraph{Taille du side network.} Un side Large (4 couches, 256 filtres) atteint
+81.6\% avec la fusion $\alpha$, mais souffre d'overfitting à 20 epochs (79.0\%,
+gap train/val de 10.9 points). Le side Medium est plus robuste~: variation de moins
+d'un point entre 5 et 20 epochs.
+
+\paragraph{Réseau de base.} ResNet-50 apporte +1.4 points sur ResNet-18, avec un
+alpha plus faible (0.26 vs 0.36), indiquant que le modèle compense automatiquement
+une base moins pertinente en s'appuyant davantage sur le side network.
+
+La configuration optimale identifiée --- ResNet-50 + MLP + side Large, 10 epochs ---
+atteint \textbf{85.9\%} sur 20k images (voir annexe~\ref{ann:pcam_heatmap}).
+
+\subsection{Acte 3 --- Comparaison avec d'autres méthodes de transfer learning}
+
+Nous comparons side-tuning à six méthodes PEFT sur les mêmes conditions
+(ResNet-50, 20k images, 10 epochs), puis confirmons les résultats sur 50k images~:
+
+\begin{table}[H]
+\centering
+\caption{Benchmark PEFT sur \textsc{PCam} (ResNet-50, 20k train, 10 epochs).}
+\label{tab:pcam_benchmark}
+\begin{tabular}{lcccc}
+\hline
+\textbf{Méthode} & \textbf{Val Acc} & \textbf{Val Loss} & \textbf{Params entraînables} \\
+\hline
+Adapter Layers  & \textbf{86.7\%} & \textbf{0.0064} & 507k ($\times$0.02) \\
+Fine-tuning     & 86.1\%          & 0.0119          & 23.5M ($\times$1)   \\
+Side-Tuning     & 82.7\%          & 0.0071          & 2.9M ($\times$0.12) \\
+BitFit          & 82.7\%          & 0.0067          & 31k ($\times$0.001) \\
+Prompt Tuning   & 81.7\%          & 0.0069          & 673k ($\times$0.03) \\
+LoRA            & 81.6\%          & 0.0071          & 4k ($\times$0.0002) \\
+Features        & 80.9\%          & 0.0072          & 4k ($\times$0.0002) \\
+\hline
+\end{tabular}
+\end{table}
+
+Les Adapter Layers dominent~: meilleure accuracy, meilleure val\_loss, seulement
+2\% des paramètres du fine-tuning. Side-tuning se positionne dans la moyenne, mais
+son principal avantage reste sa robustesse à l'overfitting --- le fine-tuning présente
+un gap train/val de 9.8 points contre 5.8 pour side-tuning. BitFit constitue la
+surprise du benchmark~: avec seulement 31k paramètres (les biais du réseau), il
+égale side-tuning, ce qui suggère qu'une simple recalibration des activations suffit
+pour une adaptation partielle de domaine. LoRA, conçu pour les transformers, ne tire
+pas parti de l'architecture ResNet et reste proche de la baseline Features. Les
+résultats sont confirmés sur 50k images (voir annexe~\ref{ann:pcam_benchmark})~:
+Adapter 88.4\%, Fine-tuning 87.6\%, Side-Tuning 85.6\%.
+
+\paragraph{Bilan.} Sur un domaine éloigné d'ImageNet, side-tuning n'est pas la
+méthode la plus performante mais offre le meilleur \textbf{compromis stabilité /
+efficacité paramétrique}. Là où le fine-tuning surperforme à courte durée mais
+s'effondre avec plus d'epochs, side-tuning converge de façon monotone. L'alpha
+appris décroît avec la quantité de données (0.54 $\to$ 0.33), montrant que le
+modèle apprend automatiquement à s'appuyer moins sur la base ImageNet au fur et
+à mesure de l'adaptation.
+
+
+
+
+
+
+
+
+
+
+
+
+
+    \section*{Conclusion}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+\begin{thebibliography}{}
+    \bibitem{zhang2019side}
+    Zhang, J., et al.\ (2019).
+    \textit{Side-Tuning: A Baseline for Network Adaptation via Additive Side Networks}.
+    ECCV 2020.
+    
+    \bibitem{veeling2018rotation}
+    Veeling, B.\ S., et al.\ (2018).
+    \textit{Rotation equivariant CNNs for digital pathology}.
+    MICCAI 2018.
+    
+    \bibitem{hu2022lora}
+    Hu, E.\ J., et al.\ (2022).
+    \textit{LoRA: Low-Rank Adaptation of Large Language Models}.
+    ICLR 2022.
+    
+    \bibitem{houlsby2019parameter}
+    Houlsby, N., et al.\ (2019).
+    \textit{Parameter-Efficient Transfer Learning for NLP}.
+    ICML 2019.
+    
+    \bibitem{zaken2022bitfit}
+    Ben-Zaken, E., et al.\ (2022).
+    \textit{BitFit: Simple Parameter-efficient Fine-tuning for Transformer-based Masked Language-Models}.
+    ACL 2022.
+    
+	\bibitem{article}{Jeffrey O. Zhang, Alexander Sax, Amir Zamir, Leonidas J. Guibas, Jitendra Malik 2019. A Statistical Side-tuning: Network Adaptation via Additive Side Networks
+	}
+    
+    \bibitem{veeling2018pcam}{B.S. Veeling et al. Rotation Equivariant CNNs for Digital Pathology. MICCAI 2018.}
+\end{thebibliography}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+\newpage
+\section*{Annexes}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{finetune_training_history.jpeg}
+    \caption{Fine-tuning --- Historique d'entraînement et accuracy par tâche.}
+    \label{ann:finetune_history}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{finetune_best_vs_final.jpeg}
+    \caption{Fine-tuning --- Meilleure accuracy vs accuracy finale par tâche.}
+    \label{ann:finetune_best}
+\end{figure}
+
+    \begin{figure}[H]
+        \centering
+        \includegraphics[width=0.7\textwidth]{finetune_forgetting.jpeg}
+        \caption{Fine-tuning --- Oubli par tâche (en points de pourcentage).}
+        \label{ann:finetune_forgetting}
+    \end{figure}
+    
+    \begin{figure}[H]
+        \centering
+        \includegraphics[width=\textwidth]{features_training_history.jpeg}
+        \caption{Feature Extraction --- Historique d'entraînement et accuracy par tâche.}
+        \label{ann:features_history}
+    \end{figure}
+    
+    \begin{figure}[H]
+        \centering
+        \includegraphics[width=0.8\textwidth]{features_best_vs_final.jpeg}
+        \caption{Feature Extraction --- Meilleure accuracy vs accuracy finale par tâche.}
+        \label{ann:features_best}
+    \end{figure}
+    
+    \begin{figure}[H]
+        \centering
+        \includegraphics[width=\textwidth]{sidetune_training_history.jpeg}
+        \caption{Side-Tuning --- Historique d'entraînement et accuracy par tâche.}
+        \label{ann:sidetune_history}
+    \end{figure}
+    
+    \begin{figure}[H]
+        \centering
+        \includegraphics[width=0.8\textwidth]{sidetune_best_vs_final.jpeg}
+        \caption{Side-Tuning --- Meilleure accuracy vs accuracy finale par tâche.}
+        \label{ann:sidetune_best}
+    \end{figure}
+    
+    \begin{figure}[H]
+        \centering
+        \includegraphics[width=\textwidth]{independent_training_history.jpeg}
+        \caption{Independent --- Historique d'entraînement et accuracy par tâche.}
+        \label{ann:independent_history}
+    \end{figure}
+    
+    \begin{figure}[H]
+        \centering
+        \includegraphics[width=0.8\textwidth]{independent_best_vs_final.jpeg}
+        \caption{Independent --- Meilleure accuracy vs accuracy finale par tâche.}
+        \label{ann:independent_best}
+    \end{figure}
+    
+% --- Annexe A : Exemples d'images PCam ---
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\textwidth]{fig1_pcam_samples}
+    \caption{Exemples d'images PatchCamelyon ($96\times96$ px).
+             \textbf{Haut :} tissu sain (label=0).
+             \textbf{Bas :} tissu métastatique (label=1).
+             Coloration hématoxyline-éosine (H\&E).}
+    \label{ann:pcam_samples}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{fig2_baseline_datasize}
+    \caption{\textbf{Gauche :} val et train accuracy en fonction des epochs
+             (10k images). Le fine-tuning chute de 87.5\% à 79.2\% entre
+             5 et 20 epochs (overfitting). Side-tuning reste stable.
+             \textbf{Droite :} val et train accuracy en fonction de la
+             taille du dataset (10 epochs). Toutes les méthodes progressent
+             avec plus de données.}
+    \label{ann:pcam_baselines}
+\end{figure}
+
+% --- Annexe C : Heatmap ablation side_size x epochs ---
+%
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.6\textwidth]{fig3_ablation_heatmap}
+    \caption{Val accuracy (train accuracy entre parenthèses) pour la grille
+             side size $\times$ epochs, avec Base=ResNet-50 et Merge=MLP
+             (train subset = 20k). Meilleure config : Side Large / 10 epochs
+             $\to$ 85.9\% (87.7\%).}
+    \label{ann:pcam_heatmap}
+\end{figure}
+%
+% --- Annexe D : Benchmark 7 méthodes (bar chart + scatter params) ---
+%
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{fig4_benchmark_bar}
+    \caption{Val et train accuracy des 7 méthodes PEFT
+             (Base=ResNet-50, 20k train, 10 epochs).}
+    \label{ann:pcam_benchmark}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.75\textwidth]{fig5_scatter_params}
+    \caption{Efficacité paramétrique : val accuracy en fonction du nombre
+             de paramètres entraînables (échelle log). Adapter Layers offre
+             le meilleur rapport accuracy / paramètres parmi les méthodes
+             compétitives.}
+    \label{ann:pcam_scatter}
+\end{figure}
+
+
+
+
+
+
+
+\end{document}

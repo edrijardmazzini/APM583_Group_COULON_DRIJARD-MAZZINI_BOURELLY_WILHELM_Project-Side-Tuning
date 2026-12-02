@@ -1,0 +1,25 @@
+gym
+numba
+scikit-image
+numpy
+torch
+torchvision
+torchsummary
+visdom
+ipdb
+sacred
+matplotlib
+tensorflow 
+psutil
+scikit-learn # sklearn : Remplacé sklearn par scikit-learn (le vrai nom du package)
+tensorboard
+tensorboardX
+watchdog
+pytest
+jupyterlab
+ipykernel
+gitpython
+moviepy
+GPUtil
+scikit-fmm
+dill

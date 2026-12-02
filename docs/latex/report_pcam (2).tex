@@ -1,0 +1,543 @@
+\documentclass[10pt,a4paper]{article}
+
+% ── Packages ──────────────────────────────────────────────────────────────────
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[french]{babel}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{geometry}
+\geometry{left=1.8cm, right=1.8cm, top=1.8cm, bottom=2.0cm}
+
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{float}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{amsmath}
+\usepackage{enumitem}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue!60!black,
+    citecolor=green!50!black,
+    urlcolor=blue!70!black,
+}
+
+\captionsetup{font=small, labelfont=bf, skip=4pt}
+
+% Réduire l'espacement vertical autour des flottants et sections
+\setlength{\textfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\floatsep}{6pt plus 2pt minus 2pt}
+\setlength{\intextsep}{6pt plus 2pt minus 2pt}
+\setlength{\abovecaptionskip}{4pt}
+\setlength{\belowcaptionskip}{2pt}
+
+% ── Commandes utiles ──────────────────────────────────────────────────────────
+\newcommand{\pcam}{\textsc{PCam}}
+\newcommand{\icifar}{\textsc{iCIFAR-100}}
+\newcommand{\sidetune}{\textit{Side-Tuning}}
+\newcommand{\adapter}{\textit{Adapter Layers}}
+\newcommand{\finetune}{\textit{Fine-Tuning}}
+\newcommand{\paracount}[1]{\textasciitilde#1}
+\definecolor{bestcolor}{RGB}{40,167,69}
+\definecolor{warncolor}{RGB}{220,53,69}
+
+% ══════════════════════════════════════════════════════════════════════════════
+\begin{document}
+
+\title{%
+    \textbf{Exploration du dataset PatchCamelyon} \\[0.4em]
+    \large Application et évaluation de méthodes de transfer learning \\
+    \large pour la détection de métastases histologiques
+}
+\author{APM583 --- Deep Learning Project}
+\date{}
+\maketitle
+\vspace{-1em}
+\hrule
+\vspace{1.2em}
+
+% ══════════════════════════════════════════════════════════════════════════════
+\section{Introduction : Side-Tuning sur iCIFAR-100}
+% ══════════════════════════════════════════════════════════════════════════════
+
+Le point de départ de ce projet est la méthode \sidetune{} proposée par Zhang et al.~(2019),
+qui offre une alternative au fine-tuning classique pour le transfer learning incrémental.
+L'idée centrale est de geler le réseau de base pré-entraîné et d'y adjoindre un réseau
+latéral (\textit{side network}) léger dont les features sont fusionnées via un scalaire
+appris~$\alpha$ :
+\[
+    \hat{y} = T\!\left(\alpha \cdot B(x) + (1-\alpha) \cdot S(x)\right)
+\]
+où $B$ est la base gelée, $S$ le side network entraînable et $T$ la tête de transfert.
+
+\paragraph{Résultats sur \icifar{}.}
+La démo fournie dans le dépôt teste les trois configurations de base sur le benchmark
+\icifar{} (apprentissage incrémental de 100 classes CIFAR-100) :
+
+\begin{table}[H]
+\centering
+\caption{%
+    Résultats de la démo de référence sur \icifar{} (Side-Tuning Alpha Merge,
+    10 tâches, 10 epochs). L'accuracy est moyennée sur les 10 tâches.
+}
+\label{tab:icifar}
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Méthode} & \textbf{Moy. Val Acc} & \textbf{Moy. Train Acc} & \textbf{Description} \\
+\midrule
+Alpha Merge & \textbf{76.31\%} & 70.88\% & Fusion $\alpha \cdot B(x) + (1{-}\alpha) \cdot S(x)$ \\
+\bottomrule
+\multicolumn{4}{r}{\small Min tâche : 72.8\% (T7) \quad Max tâche : 81.7\% (T9)}\\
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.88\textwidth]{figures/fig0_icifar.pdf}
+\caption{%
+    Validation et train accuracy de \sidetune{} (Alpha Merge) par tâche sur \icifar{}.
+    La moyenne de validation est 76.31\% (ligne rouge). Les performances sont
+    relativement homogènes entre les tâches (72.8\%--81.7\%), ce qui témoigne
+    de la robustesse de la méthode en apprentissage incrémental.
+}
+\label{fig:icifar}
+\end{figure}
+
+Avec une moyenne de 76.31\% sur 10 tâches incrémentales de classification CIFAR-100,
+\sidetune{} démontre son efficacité dans un contexte d'apprentissage continu sur données
+naturelles proches d'ImageNet. La question que nous posons est la suivante :
+\textbf{cette approche se transfère-t-elle à un domaine radicalement différent, celui de
+l'imagerie médicale histologique, où les features ImageNet sont a priori peu pertinentes ?}
+
+% ══════════════════════════════════════════════════════════════════════════════
+\section{Présentation du dataset PatchCamelyon}
+% ══════════════════════════════════════════════════════════════════════════════
+
+\subsection{Motivation du changement de dataset}
+
+\icifar{} est construit sur des images naturelles proches de la distribution
+d'ImageNet sur laquelle la base pré-entraînée a été entraînée. Ce contexte favorable
+ne permet pas d'évaluer la robustesse de \sidetune{} face à un \textbf{shift de domaine
+sévère}. Nous choisissons PatchCamelyon (\pcam) précisément parce qu'il constitue un
+défi de domaine maximal : les images histologiques colorées par hématoxyline-éosine
+sont visuellement très éloignées d'ImageNet.
+
+\subsection{Description du dataset}
+
+\pcam~\cite{veeling2018rotation} est un dataset de classification binaire d'images
+histologiques de ganglions lymphatiques, dérivé du jeu de données Camelyon16. Chaque
+image est un patch de $96 \times 96$ pixels (RGB) centré sur une région tissulaire.
+Le label binaire indique la présence ($y{=}1$) ou l'absence ($y{=}0$) de tissu tumoral
+métastatique dans la région centrale $32 \times 32$ du patch.
+
+\begin{table}[H]
+\centering
+\caption{Statistiques du dataset PatchCamelyon.}
+\label{tab:pcam_stats}
+\begin{tabular}{lcc}
+\toprule
+\textbf{Split} & \textbf{Taille} & \textbf{Proportion métastases} \\
+\midrule
+Train      & 262\,144 & 50\% \\
+Validation & 32\,768  & 50\% \\
+Test       & 32\,768  & 50\% \\
+\midrule
+\textbf{Total} & \textbf{327\,680} & 50\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Le dataset est parfaitement équilibré (50/50), ce qui simplifie l'interprétation
+de l'accuracy comme métrique principale. Les classes sont néanmoins difficiles
+à distinguer : même à l'œil humain non expert, tissu sain et tissu métastatique
+présentent des structures similaires (Figure~\ref{fig:pcam_samples}).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{figures/fig1_pcam_samples.png}
+\caption{%
+    Exemples d'images \pcam. \textbf{Haut :} tissu sain (label=0) présentant
+    des structures glandulaires régulières. \textbf{Bas :} tissu métastatique
+    (label=1) avec des noyaux cellulaires atypiques plus denses et irréguliers.
+    Les patches de $96{\times}96$ px sont colorés par hématoxyline-éosine (H\&E).
+}
+\label{fig:pcam_samples}
+\end{figure}
+
+\subsection{Différences avec ImageNet et iCIFAR-100}
+
+Contrairement aux images naturelles d'ImageNet, les images \pcam{} présentent
+plusieurs caractéristiques qui rendent le transfer learning difficile :
+\begin{itemize}[noitemsep]
+    \item \textbf{Domaine radicalement différent :} textures biologiques régulières,
+          palette de couleurs restreinte (rose-violet), absence de contours nets ;
+    \item \textbf{Invariances différentes :} une métastase est détectable quelle que soit
+          l'orientation du patch, d'où l'utilisation de flips horizontaux/verticaux aléatoires
+          à l'entraînement ;
+    \item \textbf{Features discriminantes locales :} la classification repose sur la
+          morphologie cellulaire à fine échelle, information partiellement perdue
+          dans les couches profondes d'un ResNet entraîné sur ImageNet.
+\end{itemize}
+
+Ces caractéristiques font de \pcam{} un banc de test exigeant pour évaluer dans quelle
+mesure un réseau pré-entraîné sur des données naturelles peut être adapté à la pathologie.
+
+% ══════════════════════════════════════════════════════════════════════════════
+\section{Acte 1 --- Baselines et overfitting (10k images)}
+% ══════════════════════════════════════════════════════════════════════════════
+
+\subsection{Protocole expérimental}
+
+Nous commençons par comparer les trois stratégies classiques de transfer learning sur
+un sous-ensemble réduit de 10\,000 images d'entraînement, afin de mettre en évidence
+les comportements asymptotiques de chaque méthode et leur sensibilité au régime
+de faibles données. La validation est effectuée sur 2\,000 images. Nous utilisons
+ResNet-18 pré-entraîné sur ImageNet comme base, Adam avec lr$=10^{-3}$, batch size 64.
+
+\begin{description}[leftmargin=1.5cm, labelwidth=1.3cm]
+    \item[\textit{Features}] Base ResNet-18 complètement gelée. Seule la tête linéaire
+        (512$\times$2 = 1\,026 params) est entraînée. Correspond à ``Base Only''.
+    \item[\textit{Fine-Tuning}] Tous les poids du ResNet-18 sont entraînables
+        (11,2M params). Risque d'overfitting maximal.
+    \item[\textit{Side-Tuning}] Base gelée + side CNN ($\sim$160k params) + tête linéaire.
+        Fusion $\alpha \cdot B(x) + (1{-}\alpha) \cdot S(x)$ avec $\alpha$ appris.
+\end{description}
+
+\subsection{Résultats et analyse}
+
+\begin{table}[H]
+\centering
+\caption{Résultats des 3 baselines sur \pcam{} (10k train, 2k val).}
+\label{tab:act1}
+\begin{tabular}{lccccr}
+\toprule
+\textbf{Méthode} & \textbf{Val Acc} & \textbf{Train Acc} & \textbf{Val Loss}
+                 & \textbf{Params} & \textbf{Alpha} \\
+\midrule
+Features    & 79.25\% & 78.70\% & 0.0075 & 1\,026     & --- \\
+Side-Tuning & 81.20\% & 81.23\% & 0.0068 & 160\,323   & 0.54 \\
+Fine-Tuning & \textbf{87.45\%} & 88.34\% & 0.0071 & 11.2M & --- \\
+\bottomrule
+\multicolumn{6}{r}{\small 5 epochs}\\
+\end{tabular}
+\end{table}
+
+À 5 epochs, le fine-tuning domine. Mais ce constat s'inverse rapidement :
+
+\begin{table}[H]
+\centering
+\caption{Évolution avec le nombre d'epochs (10k train, 2k val).}
+\label{tab:act1_epochs}
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Méthode} & \textbf{5 epochs} & \textbf{20 epochs} & \textbf{Gap train/val (20ep)} \\
+\midrule
+Features        & 79.25\% & 76.70\% & $\approx 3.7$pt \\
+Side-Tuning     & 81.20\% & \textbf{81.15\%} & $\approx 3.1$pt \\
+Fine-Tuning     & 87.45\% & \textcolor{warncolor}{79.15\%} & \textcolor{warncolor}{$\approx 13.7$pt} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/fig2_baseline_datasize.pdf}
+\caption{%
+    \textbf{Gauche :} évolution de la validation accuracy en fonction du nombre
+    d'epochs (10k images). Le fine-tuning chute de 87.45\% à 79.15\% entre 5 et
+    20 epochs, signe d'un overfitting sévère (gap train/val de 13.7 points).
+    Side-Tuning reste stable. \textbf{Droite :} effet de la taille du dataset
+    (10 epochs). Toutes les méthodes progressent avec plus de données, mais
+    Adapter consolide sa première place.
+}
+\label{fig:baseline}
+\end{figure}
+
+\paragraph{Interprétation.}
+Avec seulement 10k images, le fine-tuning mémorise les données d'entraînement
+(95.85\% train, 79.15\% val à 20 epochs). \sidetune{} présente au contraire une
+remarquable stabilité : ses 160k paramètres ne permettent pas de mémoriser,
+forçant une généralisation effective. L'alpha converge de 0.54 (init) à \textbf{0.38}
+(20 epochs), indiquant que le modèle apprend progressivement à se fier davantage
+au side network (adapté au domaine médical) qu'à la base ImageNet.
+
+% ══════════════════════════════════════════════════════════════════════════════
+\section{Acte 2 --- Ablation de Side-Tuning}
+% ══════════════════════════════════════════════════════════════════════════════
+
+\subsection{Exploration des hyperparamètres}
+
+Nous réalisons une étude d'ablation systématique sur trois axes :
+(1) la taille du side network, (2) la méthode de fusion (\textit{merge}),
+et (3) le réseau de base. Toutes les expériences utilisent 20k images,
+10 epochs, Adam lr$=10^{-3}$.
+
+\subsubsection{Taille du side network}
+
+Trois architectures CNN sont testées avec ResNet-18 comme base et Alpha merge :
+
+\begin{table}[H]
+\centering
+\caption{Impact de la taille du side network (Base=RN18, Merge=Alpha, 20k, 10ep).}
+\label{tab:side_size}
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Side Network} & \textbf{Val Acc} & \textbf{Train Acc} & \textbf{Params} & \textbf{Alpha} \\
+\midrule
+Small  (2 conv, 64 filt.)  & 79.30\% & 83.55\% & 53\,699    & 0.380 \\
+Medium (3 conv, 128 filt.) & 77.05\% & 84.08\% & 160\,323   & 0.370 \\
+Large  (4 conv, 256 filt.) & \textbf{81.55\%} & 87.45\% & 1\,094\,915 & 0.372 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsubsection{Méthode de fusion}
+
+\begin{table}[H]
+\centering
+\caption{Impact de la méthode de fusion (Base=RN18, Side=Medium, 20k, 10ep).}
+\label{tab:merge}
+\begin{tabular}{lccc}
+\toprule
+\textbf{Merge} & \textbf{Val Acc} & \textbf{Val Loss} & \textbf{Params} \\
+\midrule
+Alpha   ($\alpha \cdot B + (1{-}\alpha) \cdot S$) & 78.70\% & 0.0081 & 160\,323  \\
+Product ($B \odot S$)                             & 81.30\% & 0.0066 & 160\,322  \\
+\textbf{MLP} (concat $\to$ FC)                    & \textbf{83.70\%} & \textbf{0.0064} & 947\,778 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+La fusion MLP apprend une combinaison non-linéaire dimension par dimension, nettement
+supérieure au scalaire unique $\alpha$. Ce résultat suggère que les features de base
+et du side network ne sont pas simplement à interpoler mais à \textit{combiner de façon
+sélective}.
+
+\subsubsection{Réseau de base}
+
+\begin{table}[H]
+\centering
+\caption{Impact du réseau de base (Side=Medium, Merge=Alpha, 20k, 10ep).}
+\label{tab:base}
+\begin{tabular}{lccc}
+\toprule
+\textbf{Base} & \textbf{Val Acc} & \textbf{Params} & \textbf{Alpha} \\
+\midrule
+ResNet-18 (512-d) & 81.15\% & 160\,323   & 0.359 \\
+\textbf{ResNet-50 (2048$\to$512)} & \textbf{82.50\%} & 1\,209\,411 & \textbf{0.258} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+L'alpha plus faible pour ResNet-50 (0.258 vs 0.359) indique que le modèle compense
+automatiquement la moins grande pertinence d'une base plus profonde pour le domaine
+médical en s'appuyant davantage sur le side network.
+
+\subsubsection{Optimisation conjointe : Base=RN50, Merge=MLP}
+
+La combinaison des deux meilleures configurations (base RN50 + merge MLP) est testée
+avec une grille side size $\times$ epochs :
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.55\textwidth]{figures/fig3_ablation_heatmap.pdf}
+\caption{%
+    Validation accuracy (\%) pour la grille side size $\times$ epochs
+    avec Base=ResNet-50 et Merge=MLP. La meilleure configuration est
+    Side Large / 10 epochs (\textbf{85.90\%}), illustrant l'existence
+    d'un sweet spot : trop peu d'epochs (sous-apprentissage) ou trop
+    (overfitting) dégradent les performances.
+}
+\label{fig:heatmap}
+\end{figure}
+
+Le side Large nécessite précisément 10 epochs --- à 20 epochs il chute à 79.00\%
+(train=89.93\%) à cause d'un overfitting sévère (gap 10.9 points). Le side Medium
+est plus robuste : variation de seulement 0.8 point entre 5 et 20 epochs.
+
+% ══════════════════════════════════════════════════════════════════════════════
+\section{Acte 3 --- Benchmark PEFT : au-delà de Side-Tuning}
+% ══════════════════════════════════════════════════════════════════════════════
+
+\subsection{Méthodes comparées}
+
+Fort des enseignements de l'ablation, nous comparons \sidetune{} avec six autres
+méthodes de transfer learning sur des conditions identiques (Base=RN50, 20k train,
+10 epochs, Adam lr$=10^{-3}$) :
+
+\begin{description}[noitemsep, leftmargin=2cm, labelwidth=1.8cm]
+    \item[\textit{Features}] Base gelée + tête linéaire (2k params).
+    \item[\textit{Fine-Tuning}] Tous les poids entraînables (23.5M params), lr divisé par 10.
+    \item[\textit{Side-Tuning}] Meilleure config : RN50 + MLP + Large side (2.9M params).
+    \item[\textit{LoRA}] Low-Rank Adaptation~\cite{hu2022lora}, rang 8 sur toutes les Linear (\paracount{300k} params).
+    \item[\textit{Adapter}] Adapter Layers~\cite{houlsby2019parameter} bottleneck=64, après chaque stage (507k params).
+    \item[\textit{Prompt Tuning}] 64 tokens appris dans l'espace des features (673k params).
+    \item[\textit{BitFit}] Seuls les biais sont entraînables~\cite{zaken2022bitfit} (31k params).
+\end{description}
+
+\subsection{Résultats}
+
+\begin{table}[H]
+\centering
+\caption{%
+    Benchmark complet --- 7 méthodes de transfer learning sur \pcam{}
+    (Base=RN50, 20k train, 2k val, 10 epochs).
+    \textit{Acc/M} = accuracy par million de paramètres entraînables.
+}
+\label{tab:benchmark}
+\begin{tabular}{lccccr}
+\toprule
+\textbf{Méthode} & \textbf{Val Acc} & \textbf{Train Acc} & \textbf{Val Loss}
+                 & \textbf{Params} & \textbf{Acc/M} \\
+\midrule
+\textbf{Adapter}  & \textbf{86.65\%} & 92.62\% & \textbf{0.0064} & 507\,394 & 170.8 \\
+Fine-Tuning       & 86.10\% & 95.85\% & 0.0119 & 23.5M   & 3.7   \\
+Side-Tuning       & 82.65\% & 88.42\% & 0.0071 & 2.9M    & 28.2  \\
+BitFit            & 82.65\% & 85.83\% & 0.0067 & 31k     & \textbf{2695.9} \\
+Prompt Tuning     & 81.65\% & 83.37\% & 0.0069 & 673k    & 121.4 \\
+LoRA              & 81.60\% & 81.89\% & 0.0071 & 4k      & 19912 \\
+Features          & 80.85\% & 81.91\% & 0.0072 & 4k      & 19729 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[b]{0.56\textwidth}
+    \includegraphics[width=\textwidth]{figures/fig4_benchmark_bar.pdf}
+    \caption{Bar chart : Val vs Train accuracy}
+\end{subfigure}
+\hfill
+\begin{subfigure}[b]{0.42\textwidth}
+    \includegraphics[width=\textwidth]{figures/fig5_scatter_params.pdf}
+    \caption{Scatter : params vs accuracy}
+\end{subfigure}
+\caption{%
+    \textbf{(a)} Comparaison Val/Train accuracy pour les 7 méthodes. Le gap
+    Train/Val du Fine-Tuning (9.75 pts) est le plus élevé, signe d'overfitting.
+    \textbf{(b)} Efficacité paramétrique : Adapter offre le meilleur rapport
+    accuracy/paramètres parmi les méthodes compétitives. BitFit (31k params)
+    atteint la même accuracy que Side-Tuning (2.9M params).
+}
+\label{fig:benchmark}
+\end{figure}
+
+\subsection{Analyse}
+
+\paragraph{Adapter domine.}
+Avec 86.65\% de validation accuracy, la meilleure val\_loss (0.0064), et seulement
+507k paramètres, \adapter{} constitue la solution optimale pour \pcam{}. Les bottlenecks
+résiduels insérés après chaque stage ResNet permettent une adaptation précise aux features
+histologiques à chaque niveau de représentation, sans modifier le backbone gelé.
+
+\paragraph{Fine-Tuning souffre d'overfitting.}
+Malgré 86.10\% en validation, le gap train/val de 9.75 points et la val\_loss de 0.0119
+(la pire du benchmark) révèlent un overfitting persistant même à 20k images. Avec 23.5M
+paramètres, le modèle mémorise plutôt qu'il ne généralise.
+
+\paragraph{BitFit : la surprise du benchmark.}
+BitFit atteint 82.65\% en n'entraînant que \textbf{0.13\%} des paramètres de ResNet-50
+(les biais). Ce résultat remarquable suggère qu'une simple recalibration des activations
+par ajustement des biais suffit à adapter un réseau pré-entraîné à un nouveau domaine.
+
+\paragraph{LoRA : inadapté aux CNN.}
+LoRA est conçu pour les Transformers où les matrices d'attention Q, K, V offrent une
+large surface d'adaptation en basse dimension. Sur ResNet, les quelques couches \texttt{fc}
+dans les bottlenecks sont insuffisantes pour que le rang 8 apporte un gain significatif,
+d'où un score (81.60\%) proche de la baseline Features.
+
+\paragraph{Side-Tuning : robuste mais non optimal.}
+\sidetune{} se positionne à 82.65\%, derrière Adapter et Fine-Tuning mais devant
+BitFit, Prompt Tuning et LoRA. Son principal atout reste sa stabilité face à l'overfitting.
+
+\subsection{Résultats finaux sur 50k images}
+
+Pour confirmer les tendances, nous relançons les 3 meilleures méthodes sur 50k images
+d'entraînement :
+
+\begin{table}[H]
+\centering
+\caption{Benchmark final sur 50k images (Base=RN50, 10 epochs).}
+\label{tab:final}
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Méthode} & \textbf{Val Acc} & \textbf{Train Acc} & \textbf{Val Loss} & \textbf{Params} \\
+\midrule
+\textbf{Adapter}  & \textbf{88.40\%} & 93.83\% & \textbf{0.0065} & 507\,394 \\
+Fine-Tuning       & 87.55\% & 97.06\% & 0.0113          & 23.5M    \\
+Side-Tuning       & 85.60\% & 90.70\% & 0.0070          & 2.9M     \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Les résultats confirment la hiérarchie observée à 20k. Adapter consolide sa première
+place (+1.75 points sur Fine-Tuning) avec un gap train/val maîtrisé de 5.4 points,
+contre 9.5 points pour Fine-Tuning. Side-Tuning progresse de +2.95 points grâce aux
+données supplémentaires, confirmant sa sensibilité positive à la quantité de données.
+
+% ══════════════════════════════════════════════════════════════════════════════
+\section{Conclusion}
+% ══════════════════════════════════════════════════════════════════════════════
+
+Cette étude applique et étend \sidetune{} au domaine de la pathologie histologique
+via le dataset \pcam{}. Nos expériences mènent à trois conclusions principales :
+
+\begin{enumerate}[noitemsep]
+    \item \textbf{Le régime de données est déterminant.}
+        À faibles données (10k), Side-Tuning surpasse Fine-Tuning grâce à sa
+        résistance à l'overfitting. À données abondantes (50k), Fine-Tuning et
+        Adapter reprennent l'avantage.
+
+    \item \textbf{La méthode de fusion est plus importante que la taille du side network.}
+        Le passage de Alpha à MLP apporte +6.65 points là où doubler la taille du side
+        n'apporte que +2.25 points. La façon dont base et side sont combinés compte plus
+        que la capacité brute du réseau latéral.
+
+    \item \textbf{Adapter Layers est la méthode optimale pour \pcam{}.}
+        Avec 88.40\% de validation accuracy sur 50k images, 507k paramètres entraînables,
+        et la meilleure val\_loss de tous les benchmarks, Adapter offre le meilleur
+        compromis performance / efficacité paramétrique / stabilité.
+\end{enumerate}
+
+Ces résultats soulèvent une question ouverte : avec une base pré-entraînée
+\textit{sur des données médicales} (ex. DINO sur pathologie), Side-Tuning
+bénéficierait d'une base plus pertinente pour le domaine, ce qui pourrait
+modifier significativement les rankings observés.
+
+% ── Références ────────────────────────────────────────────────────────────────
+\begin{thebibliography}{9}
+
+\bibitem{zhang2019side}
+Zhang, J., et al.\ (2019).
+\textit{Side-Tuning: A Baseline for Network Adaptation via Additive Side Networks}.
+ECCV 2020.
+
+\bibitem{veeling2018rotation}
+Veeling, B.\ S., et al.\ (2018).
+\textit{Rotation equivariant CNNs for digital pathology}.
+MICCAI 2018.
+
+\bibitem{hu2022lora}
+Hu, E.\ J., et al.\ (2022).
+\textit{LoRA: Low-Rank Adaptation of Large Language Models}.
+ICLR 2022.
+
+\bibitem{houlsby2019parameter}
+Houlsby, N., et al.\ (2019).
+\textit{Parameter-Efficient Transfer Learning for NLP}.
+ICML 2019.
+
+\bibitem{zaken2022bitfit}
+Ben-Zaken, E., et al.\ (2022).
+\textit{BitFit: Simple Parameter-efficient Fine-tuning for Transformer-based Masked Language-Models}.
+ACL 2022.
+
+\end{thebibliography}
+
+\end{document}

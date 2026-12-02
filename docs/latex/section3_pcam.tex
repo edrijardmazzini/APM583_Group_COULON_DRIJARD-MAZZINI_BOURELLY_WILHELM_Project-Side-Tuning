@@ -1,0 +1,171 @@
+% ══════════════════════════════════════════════════════════════════════════════
+% SECTION 3 — À insérer avant \section*{Conclusion}
+% ══════════════════════════════════════════════════════════════════════════════
+%
+% FIGURES EN ANNEXE — consignes d'insertion (voir fin de ce fichier)
+%
+% ══════════════════════════════════════════════════════════════════════════════
+
+\section{Extension à PatchCamelyon : shift de domaine sévère}
+
+Les expériences précédentes ont été conduites sur iCIFAR-100, un benchmark
+d'images naturelles proche de la distribution d'ImageNet sur laquelle la base
+est pré-entraînée. Nous évaluons ici le comportement de side-tuning dans un
+contexte de \textbf{shift de domaine sévère} : la classification histologique
+de métastases sur le dataset PatchCamelyon (\textsc{PCam}).
+
+\subsection{Le dataset PatchCamelyon}
+
+\textsc{PCam}~\cite{veeling2018pcam} est un dataset de classification binaire
+d'images histologiques ($96\times96$ px, colorées hématoxyline-éosine) de ganglions
+lymphatiques. Le label indique la présence de tissu tumoral dans la région centrale
+du patch. Le dataset comprend 262\,144 images d'entraînement, parfaitement équilibré
+(50/50), ce qui rend l'accuracy directement interprétable (voir annexe~\ref{ann:pcam_samples}).
+
+Ce contexte diffère fondamentalement d'iCIFAR : les features ImageNet --- textures,
+objets, scènes --- ne sont a priori pas pertinentes pour distinguer des structures
+cellulaires microscopiques. Side-tuning est ici testé dans le scénario qu'il est
+censé le mieux gérer : une base peu adaptée au domaine cible.
+
+\subsection{Acte 1 --- Faibles données : side-tuning résiste à l'overfitting}
+
+Sur 10k images et 5 epochs, le fine-tuning atteint \textbf{87.5\%} grâce à ses
+23.5M paramètres entraînables. Mais à 20 epochs, il s'effondre à \textbf{79.2\%}
+(train : 92.9\%), signe d'un overfitting sévère --- l'exact problème qu'iCIFAR
+masquait par son format séquentiel. Side-tuning, avec seulement 160k paramètres,
+reste stable à \textbf{81.2\%} quelle que soit la durée d'entraînement
+(voir annexe~\ref{ann:pcam_baselines}).
+
+\subsection{Acte 2 --- Ablation et optimisation du side network}
+
+Nous explorons l'impact de trois axes de conception sur 20k images~:
+
+\paragraph{Méthode de fusion.} La fusion MLP (concaténation des features base et
+side, projection non-linéaire) surpasse la fusion scalaire $\alpha$ de \textbf{+6.7 points}
+(83.7\% vs 77.1\%). La combinaison non-linéaire s'avère nettement plus expressive
+qu'un simple scalaire global.
+
+\paragraph{Taille du side network.} Un side Large (4 couches, 256 filtres) atteint
+81.6\% avec la fusion $\alpha$, mais souffre d'overfitting à 20 epochs (79.0\%,
+gap train/val de 10.9 points). Le side Medium est plus robuste~: variation de moins
+d'un point entre 5 et 20 epochs.
+
+\paragraph{Réseau de base.} ResNet-50 apporte +1.4 points sur ResNet-18, avec un
+alpha plus faible (0.26 vs 0.36), indiquant que le modèle compense automatiquement
+une base moins pertinente en s'appuyant davantage sur le side network.
+
+La configuration optimale identifiée --- ResNet-50 + MLP + side Large, 10 epochs ---
+atteint \textbf{85.9\%} sur 20k images (voir annexe~\ref{ann:pcam_heatmap}).
+
+\subsection{Acte 3 --- Comparaison avec d'autres méthodes de transfer learning}
+
+Nous comparons side-tuning à six méthodes PEFT sur les mêmes conditions
+(ResNet-50, 20k images, 10 epochs), puis confirmons les résultats sur 50k images~:
+
+\begin{table}[H]
+\centering
+\caption{Benchmark PEFT sur \textsc{PCam} (ResNet-50, 20k train, 10 epochs).}
+\label{tab:pcam_benchmark}
+\begin{tabular}{lcccc}
+\hline
+\textbf{Méthode} & \textbf{Val Acc} & \textbf{Val Loss} & \textbf{Params entraînables} \\
+\hline
+Adapter Layers  & \textbf{86.7\%} & \textbf{0.0064} & 507k ($\times$0.02) \\
+Fine-tuning     & 86.1\%          & 0.0119          & 23.5M ($\times$1)   \\
+Side-Tuning     & 82.7\%          & 0.0071          & 2.9M ($\times$0.12) \\
+BitFit          & 82.7\%          & 0.0067          & 31k ($\times$0.001) \\
+Prompt Tuning   & 81.7\%          & 0.0069          & 673k ($\times$0.03) \\
+LoRA            & 81.6\%          & 0.0071          & 4k ($\times$0.0002) \\
+Features        & 80.9\%          & 0.0072          & 4k ($\times$0.0002) \\
+\hline
+\end{tabular}
+\end{table}
+
+Les Adapter Layers dominent~: meilleure accuracy, meilleure val\_loss, seulement
+2\% des paramètres du fine-tuning. Side-tuning se positionne dans la moyenne, mais
+son principal avantage reste sa robustesse à l'overfitting --- le fine-tuning présente
+un gap train/val de 9.8 points contre 5.8 pour side-tuning. BitFit constitue la
+surprise du benchmark~: avec seulement 31k paramètres (les biais du réseau), il
+égale side-tuning, ce qui suggère qu'une simple recalibration des activations suffit
+pour une adaptation partielle de domaine. LoRA, conçu pour les transformers, ne tire
+pas parti de l'architecture ResNet et reste proche de la baseline Features. Les
+résultats sont confirmés sur 50k images (voir annexe~\ref{ann:pcam_benchmark})~:
+Adapter 88.4\%, Fine-tuning 87.6\%, Side-Tuning 85.6\%.
+
+\paragraph{Bilan.} Sur un domaine éloigné d'ImageNet, side-tuning n'est pas la
+méthode la plus performante mais offre le meilleur \textbf{compromis stabilité /
+efficacité paramétrique}. Là où le fine-tuning surperforme à courte durée mais
+s'effondre avec plus d'epochs, side-tuning converge de façon monotone. L'alpha
+appris décroît avec la quantité de données (0.54 $\to$ 0.33), montrant que le
+modèle apprend automatiquement à s'appuyer moins sur la base ImageNet au fur et
+à mesure de l'adaptation.
+
+% ── Référence bibliographique à ajouter dans \begin{thebibliography} ──────────
+% \bibitem{veeling2018pcam}{B.S. Veeling, J. Linmans, J. Winkens, T. Cohen, M. Welling.
+%   Rotation Equivariant CNNs for Digital Pathology. MICCAI 2018.}
+
+
+% ══════════════════════════════════════════════════════════════════════════════
+% CONSIGNES POUR LES FIGURES EN ANNEXE
+% À insérer dans \section*{Annexes}, après les figures existantes
+% ══════════════════════════════════════════════════════════════════════════════
+%
+% --- Annexe A : Exemples d'images PCam ---
+%
+% \begin{figure}[H]
+%     \centering
+%     \includegraphics[width=0.85\textwidth]{fig1_pcam_samples}
+%     \caption{Exemples d'images PatchCamelyon ($96\times96$ px).
+%              \textbf{Haut :} tissu sain (label=0).
+%              \textbf{Bas :} tissu métastatique (label=1).
+%              Coloration hématoxyline-éosine (H\&E).}
+%     \label{ann:pcam_samples}
+% \end{figure}
+%
+% --- Annexe B : Baselines PCam (val + train vs epochs et data size) ---
+%
+% \begin{figure}[H]
+%     \centering
+%     \includegraphics[width=\textwidth]{fig2_baseline_datasize}
+%     \caption{\textbf{Gauche :} val et train accuracy en fonction des epochs
+%              (10k images). Le fine-tuning chute de 87.5\% à 79.2\% entre
+%              5 et 20 epochs (overfitting). Side-tuning reste stable.
+%              \textbf{Droite :} val et train accuracy en fonction de la
+%              taille du dataset (10 epochs). Toutes les méthodes progressent
+%              avec plus de données.}
+%     \label{ann:pcam_baselines}
+% \end{figure}
+%
+% --- Annexe C : Heatmap ablation side_size x epochs ---
+%
+% \begin{figure}[H]
+%     \centering
+%     \includegraphics[width=0.6\textwidth]{fig3_ablation_heatmap}
+%     \caption{Val accuracy (train accuracy entre parenthèses) pour la grille
+%              side size $\times$ epochs, avec Base=ResNet-50 et Merge=MLP
+%              (train subset = 20k). Meilleure config : Side Large / 10 epochs
+%              $\to$ 85.9\% (87.7\%).}
+%     \label{ann:pcam_heatmap}
+% \end{figure}
+%
+% --- Annexe D : Benchmark 7 méthodes (bar chart + scatter params) ---
+%
+% \begin{figure}[H]
+%     \centering
+%     \includegraphics[width=\textwidth]{fig4_benchmark_bar}
+%     \caption{Val et train accuracy des 7 méthodes PEFT
+%              (Base=ResNet-50, 20k train, 10 epochs).}
+%     \label{ann:pcam_benchmark}
+% \end{figure}
+%
+% \begin{figure}[H]
+%     \centering
+%     \includegraphics[width=0.75\textwidth]{fig5_scatter_params}
+%     \caption{Efficacité paramétrique : val accuracy en fonction du nombre
+%              de paramètres entraînables (échelle log). Adapter Layers offre
+%              le meilleur rapport accuracy / paramètres parmi les méthodes
+%              compétitives.}
+%     \label{ann:pcam_scatter}
+% \end{figure}
+%
+% ══════════════════════════════════════════════════════════════════════════════

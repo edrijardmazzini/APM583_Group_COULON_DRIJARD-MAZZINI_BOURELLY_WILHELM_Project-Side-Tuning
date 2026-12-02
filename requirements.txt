@@ -9,9 +9,9 @@ visdom
 ipdb
 sacred==0.7.4
 matplotlib
-tensorflow==2.11.1  # not sure if really needed
+tensorflow==1.5.0  # not sure if really needed
 psutil
-sklearn
+scikit-learn # sklearn : Remplacé sklearn par scikit-learn (le vrai nom du package)
 tensorboard==1.12
 tensorboardX
 watchdog

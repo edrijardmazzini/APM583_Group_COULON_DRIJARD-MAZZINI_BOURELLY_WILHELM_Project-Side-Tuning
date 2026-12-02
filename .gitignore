@@ -1,4 +1,39 @@
+# IDE / OS
 .idea
-.ipynb*
-__pycache__
+.vscode/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Python
+__pycache__/
 *.pyc
+*.egg-info/
+.ipynb_checkpoints/
+.ipynb*
+
+# Environnement virtuel
+.venv/
+venv/
+
+# Données (PCam .h5 à télécharger séparément)
+data/
+*.h5
+
+# Checkpoints lourds (~100 Mo chacun) — les poids upstream de assets/pytorch restent suivis
+*.pth
+*.pt
+*.ckpt
+!assets/pytorch/**/*.pth
+
+# Archives de runs
+*.zip
+
+# Clone upstream imbriqué (a son propre .git)
+side-tuning/
+
+# Brouillons / sorties LaTeX
+*.aux
+*.log
+*.out
+*.synctex.gz

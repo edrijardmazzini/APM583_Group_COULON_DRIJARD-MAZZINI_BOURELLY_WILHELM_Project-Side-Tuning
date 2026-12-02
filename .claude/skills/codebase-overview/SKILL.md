@@ -31,6 +31,7 @@ description: Carte détaillée du dépôt side-tuning / PCam — où se trouve u
 | `scripts/parser.py`, `runner.py`, `visualizer.py` | Vides (placeholders) |
 | `requirements_v2.txt` | Dépendances sans versions figées (`requirements.txt` épingle torch 1.0 / tf 1.5, inutilisable) |
 | `docs/` | Papier (`side-tuning_paper_1912.13503v4.pdf`), `rapport/` (PDF), `latex/` (`main*.tex`, `report_pcam*.tex`, `section3_pcam.tex`) |
+| `latex/` | Projet LaTeX compilable du rapport : `main.tex` (+ `main_v2`, `main_last_test`, `otherversion`), `polytechnique.sty`, logos, figures (`fig*`, `*_training_history.jpeg`…), `main.pdf`. Son `main.tex` diffère de `docs/latex/main.tex` |
 | `RAPPORT_projet_...pdf` | Rapport rendu |
 
 Les scripts autres que `demo_pcam_final.py` écrivent dans `/tmp/pcam_*` (chemins hérités) ; les JSON ont été copiés dans `scripts/results/`.

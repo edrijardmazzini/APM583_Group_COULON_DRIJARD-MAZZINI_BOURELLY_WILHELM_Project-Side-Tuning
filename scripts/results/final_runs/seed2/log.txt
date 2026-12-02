@@ -1,0 +1,37 @@
+=================================================================
+  FINAL_RUNS  —  seed=2  device=cuda
+  Epochs=10 | Train=50000 | Val=2000 | Test=32768
+  Sorties → D:\0.0 - COURS - X\3A\0 - P2\APM583 Deep Learning\Project_SIDE-TUNING\side-tuning\scripts\results\final_runs\seed2
+=================================================================
+
+─────────────────────────────────────────────────────────────────
+  [ADAPTER]  Adapters bottleneck 64 après chaque stage RN50
+  Trainable params : 507,394
+─────────────────────────────────────────────────────────────────
+  ✓ train=93.81%  val=86.65% (AUC 0.946)  test=83.89% (AUC 0.938)  1279s
+  Checkpoint → D:\0.0 - COURS - X\3A\0 - P2\APM583 Deep Learning\Project_SIDE-TUNING\side-tuning\scripts\results\final_runs\seed2\final_adapter.pth
+
+─────────────────────────────────────────────────────────────────
+  [FINETUNE]  Fine-tuning complet RN50
+  Trainable params : 23,512,130
+─────────────────────────────────────────────────────────────────
+  ✓ train=97.10%  val=87.85% (AUC 0.952)  test=84.50% (AUC 0.940)  1161s
+  Checkpoint → D:\0.0 - COURS - X\3A\0 - P2\APM583 Deep Learning\Project_SIDE-TUNING\side-tuning\scripts\results\final_runs\seed2\final_finetune.pth
+
+─────────────────────────────────────────────────────────────────
+  [SIDETUNE]  Side-Tuning RN50 + side Large + merge MLP
+  Trainable params : 2,931,458
+─────────────────────────────────────────────────────────────────
+  ✓ train=90.77%  val=86.60% (AUC 0.940)  test=84.51% (AUC 0.940)  1022s
+  Checkpoint → D:\0.0 - COURS - X\3A\0 - P2\APM583 Deep Learning\Project_SIDE-TUNING\side-tuning\scripts\results\final_runs\seed2\final_sidetune.pth
+
+=================================================================
+  RÉSULTATS FINAUX — seed 2
+=================================================================
+  Méthode                  Val Acc  Test Acc  Train Acc      Params   Time
+  ────────────────────────────────────────────────────────────────────────
+  finetune                  87.85%    84.50%     97.10%  23,512,130  1161s ★
+  adapter                   86.65%    83.89%     93.81%     507,394  1279s
+  sidetune                  86.60%    84.51%     90.77%   2,931,458  1022s
+
+  JSON → D:\0.0 - COURS - X\3A\0 - P2\APM583 Deep Learning\Project_SIDE-TUNING\side-tuning\scripts\results\final_runs\seed2\results.json

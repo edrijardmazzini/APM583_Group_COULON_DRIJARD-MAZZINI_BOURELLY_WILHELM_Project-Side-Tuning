@@ -1,0 +1,21 @@
+{
+  "method": "adapter",
+  "description": "Adapters bottleneck 64 après chaque stage RN50",
+  "train_acc": 93.91,
+  "train_acc_last": null,
+  "time": 899,
+  "val_acc": 87.9,
+  "val_loss": 0.35986803437400683,
+  "val_auc": 0.9518770924797266,
+  "val_n": 2000,
+  "test_acc": 84.515380859375,
+  "test_loss": 0.4677662088878478,
+  "test_auc": 0.9335160171325685,
+  "test_n": 32768,
+  "n_params": 507394,
+  "epochs": 10,
+  "seed": 1,
+  "train_subset": 50000,
+  "lr": 0.001,
+  "note": "reconstruit depuis preds/ et log.txt après interruption du run"
+}

@@ -1,0 +1,42 @@
+[
+  {
+    "method": "features",
+    "description": "Base RN50 gelée + tête linéaire",
+    "train_acc": 81.842,
+    "train_acc_last": 82.95,
+    "time": 210,
+    "val_acc": 80.95,
+    "val_loss": 0.4284616117477417,
+    "val_auc": 0.88511872780701,
+    "val_n": 2000,
+    "test_acc": 77.77099609375,
+    "test_loss": 0.4692072111356538,
+    "test_auc": 0.8629331766952785,
+    "test_n": 32768,
+    "n_params": 4098,
+    "epochs": 10,
+    "seed": 0,
+    "lr": 0.001,
+    "acc_per_Mparam": 19753.5383113714
+  },
+  {
+    "method": "lora",
+    "description": "LoRA rang 8 sur les convolutions RN50",
+    "train_acc": 94.8775,
+    "train_acc_last": 98.33,
+    "time": 503,
+    "val_acc": 87.4,
+    "val_loss": 0.44724559783935547,
+    "val_auc": 0.9468028587122588,
+    "val_n": 2000,
+    "test_acc": 83.19091796875,
+    "test_loss": 0.7018900264538388,
+    "test_auc": 0.9081100858650886,
+    "test_n": 32768,
+    "n_params": 637954,
+    "epochs": 10,
+    "seed": 0,
+    "lr": 0.001,
+    "acc_per_Mparam": 137.00047338836342
+  }
+]

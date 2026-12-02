@@ -32,7 +32,7 @@ def setup(args):
     set_seed(args.seed)
     args.out_dir = args.out_dir or os.path.join(RESULTS_DIR, args.experiment, f'seed{args.seed}')
     os.makedirs(args.out_dir, exist_ok=True)
-    logger = TeeLogger(os.path.join(args.out_dir, 'log.txt'))
+    logger = TeeLogger(os.path.join(args.out_dir, 'log.txt'), mode='a' if getattr(args, 'resume', False) else 'w')
     device = get_device()
 
     def loader(split, n, shuffle):

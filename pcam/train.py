@@ -41,9 +41,9 @@ def set_seed(seed, deterministic=True):
 
 class TeeLogger:
     """Écrit dans le terminal et dans un fichier texte."""
-    def __init__(self, filepath):
+    def __init__(self, filepath, mode='w'):
         os.makedirs(os.path.dirname(os.path.abspath(filepath)), exist_ok=True)
-        self.file = open(filepath, 'w', encoding='utf-8')
+        self.file = open(filepath, mode, encoding='utf-8')
 
     def log(self, msg=''):
         print(msg)

@@ -1,0 +1,10 @@
+{
+  "include": ["pcam", "scripts/demo_pcam.py", "scripts/demo_pcam_ablation.py", "scripts/demo_pcam_benchmark.py",
+              "scripts/demo_pcam_final.py", "scripts/demo_pcam_optim.py", "scripts/eval_pcam.py",
+              "scripts/summarize_pcam.py", "tests"],
+  "extraPaths": ["."],
+  "venvPath": ".",
+  "venv": ".venv",
+  "pythonVersion": "3.8",
+  "reportPrivateImportUsage": false
+}

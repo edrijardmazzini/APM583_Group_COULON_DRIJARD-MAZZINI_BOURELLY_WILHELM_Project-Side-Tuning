@@ -17,7 +17,7 @@ __pycache__/
 venv/
 
 # Données (PCam .h5 à télécharger séparément)
-data/
+/data/
 *.h5
 
 # Checkpoints lourds (~100 Mo chacun) — les poids upstream de assets/pytorch restent suivis

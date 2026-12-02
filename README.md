@@ -1,233 +1,92 @@
-# `Side-tuning`: Network Adaptation via Additive Side Networks</h1>
+# Side-Tuning sur PatchCamelyon
 
-<div align="center">
-  <img src="./assets/img/pull.png"  width="900px" />
-</div>
+Projet du cours **APM583 Deep Learning** (École polytechnique, 3A).
+Groupe : Drijard-Mazzini, Coulon, Wilhelm, Bourelly.
 
-**Summary:** When training a neural network for a desired task, one may prefer to adapt a pretrained network rather than start with a randomly initialized one -- due to lacking enough training data, performing lifelong learning where the system has to learn a new task while being previously trained for other tasks, or wishing to encode priors in the network via preset weights. The most commonly employed approaches for network adaptation are fine-tuning and using the pre-trained network as a fixed feature extractor, among others. 
+Nous reproduisons **Side-Tuning** ([Zhang et al., 2019](https://arxiv.org/abs/1912.13503)) puis nous l'appliquons à
+**PatchCamelyon (PCam)** : classification binaire d'images histologiques 96×96 (0 = tissu sain, 1 = métastase).
+Nous le comparons à d'autres façons d'adapter un ResNet-50 ImageNet : features gelées, fine-tuning complet,
+LoRA, adapters, BitFit et prompt tuning.
 
-In this paper we propose a straightforward alternative: Side-Tuning. Side-tuning adapts a pretrained network by training a lightweight "side" network that is fused with the (unchanged) pretrained network using a simple additive process. This simple method works as well as or better than existing solutions while it resolves some of the basic issues with fine-tuning, fixed features, and several other common baselines. In particular, side-tuning is less prone to overfitting when little training data is available, yields better results than using a fixed feature extractor, and doesn't suffer from catastrophic forgetting in lifelong learning.  We demonstrate the performance of side-tuning under a diverse set of scenarios, including lifelong learning (iCIFAR, Taskonomy), reinforcement learning, imitation learning (visual navigation in Habitat), NLP question-answering (SQuAD v2), and single-task transfer learning (Taskonomy), with consistently promising results.
+Ce dépôt est un fork de [jozhang97/side-tuning](https://github.com/jozhang97/side-tuning). Le README d'origine est
+dans [docs/README_upstream.md](docs/README_upstream.md) ; le papier, le rapport et ses sources sont dans `docs/` et `latex/`.
 
-This repository includes [code](https://github.com/jozhang97/side-tuning/tree/master/tlkit) from the paper, [ready-made dockers](#running-experiments-) containing pre-built environments, and commands to [run our experiments](#running-experiments-).
+## Principe
 
-Please see the website [sidetuning.berkeley.edu](http://sidetuning.berkeley.edu) for more technical details. This repository is intended for distribution of the code, environments, and installation/running instructions.
+Side-tuning garde le réseau pré-entraîné **gelé** (la base B) et entraîne un petit réseau **à côté** (le side S).
+Les deux représentations sont fusionnées puis classées : `y = T(merge(B(x), S(x)))`.
+La base n'est jamais modifiée, donc rien n'est « oublié ».
 
-#### Paper
+Configuration retenue pour PCam (`pcam.models.SidetuneMLPModel`) :
+- base ResNet-50 ImageNet gelée, projetée de 2048 à 512 dimensions ;
+- side « Large » : 4 couches de convolution avec BatchNorm, sortie 512 ;
+- fusion par MLP sur la concaténation (1024 → 512 → 512), puis une tête linéaire à 2 sorties ;
+- environ 2,9 M de paramètres entraînables.
 
-[**Side-Tuning: Network Adaptation via Additive Side Networks**,](https://arxiv.org/abs/1912.13503)<br>
-_Arxiv 2019_.<br>
-Jeffrey O. Zhang, Alexander Sax, Amir Zamir, Leonidas Guibas, Jitendra Malik.
-<br>
-
-## Contents 
-- [Quickstart](#quickstart-)
-- [Running experiments](#running-experiments-)
-- [Distillations](#distillations-)
-- [Citation](#citation-)
-- [References](#references-)
-
-<br>
-
-## Quickstart [\[^\]](#Contents)
-Here, we will start on training a Side-tuning agent on the lifelong learning datasets - incremental CIFAR and Taskonomy. In this setting, we train on a sequence of tasks and evaluate the performance of all tasks at the end of training. After a task has past, the agent never sees any more training data for the task (and is expected to perform on the validation set).
-In this setting, we are interested in performance, forward transfer (to new tasks) and catastrophic forgetting (or lack thereof).
-
-Pictorially, here is what Side-tuning on lifelong learning tasks looks like:
-<div align="center">
-  <img src="./assets/img/sidetuning_lifelong.png"  width="500px" />
-</div>
-
-
-You will need CUDA, Python 3.6+ and standard python libraries (e.g. torch, torchvision, numpy, tqdm, tensorboardX) on your machine. You may run into "Permission Denied" errors - these can often be fixed by `chown -R CUR_USER FILE_NAME` or `chmod -R 700 FILE_NAME`.
-<div align="center">
-  <img src="./assets/img/icifar.png"  width="400px" />
-</div>
-
-### iCIFAR
-We train our side-tuning agent on the iCIFAR lifelong learning dataset - a dataset constructed by taking CIFAR-100 and randomly partitioning the classes into 10 sets of 10 tasks and then defining a sequence on the set. 
-For our base model, we use a ResNet-44 and for our side model, a 4 layer fully convolutional network. The ResNet-44 is pretrained on CIFAR-10 and the 4 layer FCN is distilled from the ResNet-44.
-```
-git clone https://github.com/jozhang97/side-tuning.git              # get our repo
-cd side-tuning/tnt && pip install -e . && cd ..                     # install tnt, our logger
-python -m scripts.demo_icifar                                       # run script!
-```
-The expected average accuracy is ~76%. Picture of Expected output:
-
-<div align="center">
-  <img src="./assets/img/icifar_expected_stdout.png"  width="200px" align="left"/>
-</div>  
-
-<br />
-<br />
-<br />
-<br />
-<br />
-<br />
-<br />
-<br />
-<br />
-<br />
-<br />
-<br />
-<br />
-<br />
-<br />
-<br />
-
-
-### Taskonomy
-We train our side-tuning agent on select tasks in the Taskonomy dataset.
-For our base model, we use a ResNet-50 and for our side model, a 5 layer fully convolutional network. The ResNet-50 is pretrained on the curvature estimation task and the 5 layer FCN is distilled from the ResNet-50.
-
-Note: This only uses a single building from the Taskonomy dataset (data sample), for simplicity and fast start up.
-
-<div align="center">
-  <img src="./assets/img/taskonomy.png"  width="400px" />
-</div>
+## Installation
 
 ```
-git clone https://github.com/jozhang97/side-tuning.git              # get our repo
-cd side-tuning/tnt && pip install -e . && cd ..                     # install tnt, our logger
-git clone https://github.com/alexsax/taskonomy-sample-model-1.git   # get single building Taskonomy data
-git clone --single-branch --branch pretrained-networks https://github.com/jozhang97/side-tuning.git  # get pretrained models
-python -m scripts.demo_taskonomy                                    # run script!
+python -m venv .venv
+.venv\Scripts\pip install -r requirements-pcam.txt --extra-index-url https://download.pytorch.org/whl/cu121
 ```
 
-## Running experiments [\[^\]](#Contents)
+Données : les 6 fichiers `camelyonpatch_level_2_split_{train,valid,test}_{x,y}.h5` de
+[Zenodo 2546921](https://zenodo.org/records/2546921) (licence CC0, environ 7 Go compressés), décompressés dans `data/pcam/`.
+Les anciens noms `training_split.h5`, `validation_split.h5` et `test_split.h5` sont aussi acceptés.
 
-We provide dockers to reproduce and extend our results. Setting up these environments can be a pain, and docker provides a containerized environment with the environments already set up. If not already installed, install [Docker](https://docs.docker.com/install/) and [Nvidia-Docker](https://github.com/NVIDIA/nvidia-docker#quickstart).
+## Utilisation
 
-#### Step 1) Install the docker
-In a shell, pull the docker to your local machine 
-``` bash
-docker pull jozhang97/side-tuning:v1.0
+Toutes les commandes se lancent depuis la racine du dépôt.
+
+| Commande | Expérience |
+|---|---|
+| `python -m scripts.demo_pcam` | Première comparaison features / finetune / sidetune (ResNet-18) |
+| `python -m scripts.demo_pcam_ablation --group all` | Ablation : taille du side, fusion, base |
+| `python -m scripts.demo_pcam_optim` | Grille taille du side × nombre d'epochs |
+| `python -m scripts.demo_pcam_benchmark` | 7 méthodes de transfert, 20k images |
+| `python -m scripts.demo_pcam_final --seed 1 --eval_test` | Benchmark final adapter / finetune / sidetune, 50k images |
+| `python -m scripts.eval_pcam --ckpt <fichiers .pth> --splits val test --out <json>` | Évaluer des checkpoints sans réentraîner |
+| `python -m scripts.summarize_pcam --runs <dossiers> --out <json>` | Moyenne ± écart-type et tests de McNemar |
+| `python scripts/generate_figures_v4.py` | Figures du rapport → `figures_v4/` |
+| `python -m pytest tests -q` | Tests (données synthétiques, pas besoin de GPU) |
+
+Options communes aux scripts `demo_pcam*` :
+- `--seed` fixe les sous-ensembles d'images, le mélange et l'initialisation ;
+- `--eval_test` évalue aussi sur le jeu de test ;
+- `--save_ckpt` sauvegarde les poids ;
+- `--train_subset`, `--val_subset` et `--test_subset` (0 = split complet) choisissent la taille des sous-ensembles.
+
+Les sorties vont dans `scripts/results/<expérience>/seed<seed>/` : `results.json`, `log.txt` et les logs TensorBoard.
+
+## Structure
+
+```
+pcam/                  code partagé : data.py (chargement), models.py (tous les modèles),
+                       train.py (entraînement, évaluation, AUC), cli.py (arguments communs)
+scripts/demo_pcam*.py  expériences ; eval_pcam.py, summarize_pcam.py, generate_figures*.py
+scripts/results/       résultats JSON, logs, TensorBoard (checkpoints .pth non versionnés)
+tests/                 tests pytest
+figures*/              figures du rapport ; latex/ : sources du rapport ; docs/ : papier, rapport PDF
+tlkit/ evkit/ tnt/ configs/   code d'origine du papier (non utilisé par les expériences PCam)
 ```
 
-#### Step 2) Start up a docker container
-Once the docker is installed you can start a new container. The following command will start a new container.
-``` bash
-docker run --runtime=nvidia -it --rm --shm-size 512G jozhang97/side-tuning:v1.0 /bin/bash
-```
+## Résultats (mars 2026)
 
-#### Step 3) Run the experiment
-**Lifelong Learning**
+Benchmark final : 50 000 images d'entraînement, 10 epochs, validation sur 2 000 images, un seul run.
 
-Taskonomy [4]
+| Méthode | Val acc | Paramètres entraînables |
+|---|---|---|
+| Adapters | 88,40 % | 507 k |
+| Fine-tuning complet | 87,55 % | 23,5 M |
+| Side-tuning | 85,60 % | 2,9 M |
 
-Note: For Taskonomy data, please see [here](https://github.com/StanfordVL/taskonomy/tree/master/data) (tldr: get sample building data at [here](https://github.com/alexsax/taskonomy-sample-model-1), contact authors for full dataset). Note their "principal_curvature" is equivalent to our "curvature".
+Détails dans `scripts/results/` et le rapport (`RAPPORT_projet_...pdf`).
 
-Construct valid masks (parts of the image we want to apply loss to for pix-to-pix tasks, this is for sample building):
-```
-python -m scripts.prep.make_masks make_mask with data_dir='/mnt/data/taskonomy-sample-model-1' save_dir='/mnt/data/taskonomy-sample-model-1'
-```
+## Notes méthodologiques
 
-```
-./scripts/run_lifelong_taskonomy.sh sidetune std 12                 # Side-tuning
-./scripts/run_lifelong_taskonomy.sh independent std 12              # Independent Networks
-./scripts/run_lifelong_taskonomy.sh finetune std 12                 # Fine-tuning
-./scripts/run_lifelong_taskonomy.sh features std 12                 # Feature Extraction
-
-./scripts/run_lifelong_taskonomy.sh finetune std 12 bsp             # Parameter Superposition (Binary Superposition) [1]
-./scripts/run_lifelong_taskonomy.sh finetune std 12 ewc 0           # Elastic Weight Consolidation [2]
-./scripts/run_lifelong_taskonomy.sh sidetune std 12 pnn_v4_mlp      # Progressive Neural Networks [3]
-```
-
-iCIFAR
-```
-./scripts/run_lifelong_cifar.sh sidetune                            # Side-tuning
-./scripts/run_lifelong_cifar.sh sidetune merge_mlp                  # Side-tuning (MLP Adapter)
-./scripts/run_lifelong_cifar.sh independent                         # Independent Networks
-./scripts/run_lifelong_cifar.sh finetune                            # Fine-tuning
-./scripts/run_lifelong_cifar.sh features                            # Feature Extraction
-
-./scripts/run_lifelong_cifar.sh finetune bsp_cifar                  # Parameter Superposition (Binary Superposition) [1]
-./scripts/run_lifelong_cifar.sh finetune ewc 4                      # Elastic Weight Consolidation [2]
-./scripts/run_lifelong_cifar.sh sidetune pnn_v4_cifar               # Progressive Neural Networks [3]
-```
-
-<div align="center">
-  <img src="./assets/img/robot.png"  width="400px" />
-</div>
-
-**RL**
-```
-CUDA_VISIBLE_DEVICES=0,1 ./scripts/run_rl_exps.sh small_settings5 sidetune curvature
-CUDA_VISIBLE_DEVICES=0,1 ./scripts/run_rl_exps.sh small_settings5 finetune curvature
-CUDA_VISIBLE_DEVICES=0,1 ./scripts/run_rl_exps.sh small_settings5 feat curvature
-CUDA_VISIBLE_DEVICES=0,1 ./scripts/run_rl_exps.sh small_settings5 scratch curvature
-```
-**Note**: You might see some NaNs in the first iteration. Not to worry! This is probably because the first logging occurs before any episodes have finished.
-
-**Imitation Learning**
-```
-# Tiny Dataset - 49 trajectories, 2581 frames
-## Collect Data
-python -m scripts.prep.collect_expert_trajs tiny 10000 train /mnt/data/expert_trajs   # this should take about 20 minutes
-python -m scripts.prep.collect_expert_trajs tiny 1     val   /mnt/data/expert_trajs   # this should take about 40 minutes
-## Experiments
-ln -s /mnt/data/expert_trajs/tiny/val /mnt/data/expert_trajs/tiny/test
-./scripts/run_il_exps.sh tiny sidetune curvature
-./scripts/run_il_exps.sh tiny feat curvature
-./scripts/run_il_exps.sh tiny finetune curvature
-./scripts/run_il_exps.sh tiny scratch curvature
-
-
-# Largeplus Dataset - 49325 trajectories, 2813750 frames
-## Collect Data
-python -m scripts.prep.collect_expert_trajs largeplus 1 train /mnt/data/expert_trajs    # this will take ~2 days...
-python -m scripts.prep.collect_expert_trajs largeplus 1 val   /mnt/data/expert_trajs    # this should take about 40 minutes
-ln -s /mnt/data/expert_trajs/largeplus/val /mnt/data/expert_trajs/largeplus/test
-## Experiments
-./scripts/run_il_exps.sh largeplus sidetune curvature
-./scripts/run_il_exps.sh largeplus finetune curvature
-./scripts/run_il_exps.sh largeplus feat curvature
-./scripts/run_il_exps.sh largeplus scratch curvature
-```
-
-
-**Vision**
-
-Load Taskonomy data to `/mnt/data/tiny` and models to `/mnt/models`.
-```
-./scripts/run_vision_transfer.sh curvature normal few100   sidetune     # Curvature -> Normal, train with 100 images
-./scripts/run_vision_transfer.sh curvature normal fullplus sidetune     # Curvature -> Normal, train with 4M images
-```
-You can also try using different source and target tasks! See the script for more information.
-
-Note: Do not worry about "UserWarning: Couldn't retrieve source code for container of type X" warnings. These are due to change of the code from an earlier state.
-
-You can explore more configuration options in `./configs`! We used [SACRED](https://sacred.readthedocs.io/en/latest/) for managing experiments, so any of these experiments can be easily modified from the command line.
-
-
-## Distillations [\[^\]](#Contents)
-Found on the `pretrained-networks` branch.
-We provide distillations of ResNet-50s into 5-layer convolutional networks for the following Taskonomy tasks
-```
-autoencoding          depth_euclidean          normal
-curvature             depth_zbuffer            keypoints2d
-class_object          edge_occlusion           keypoints3d
-denoising             edge_texture             reshading
-```
-A description of each of the features is contained in the supplementary of [Taskonomy](http://taskonomy.vision).
-We also provide distillations of ResNet-44 into a 4-layer convolutional network for CIFAR-10.
-Note: The names of the Taskonomy distillations are `TASK_NAME-distilled.pth`, but our code names them `TASK_NAME_encoder_student.pth`
-
-## Citation [\[^\]](#Contents)
-
-If you find this repository or toolkit useful, then please cite:
-```
-@inproceedings{sidetuning2019,
-    title={Side-tuning: Network Adaptation via Additive Side Networks},
-    author={Jeffrey O. Zhang and Alexander Sax and Amir Zamir and Leonidas J. Guibas and Jitendra Malik},
-    year={2019},
-}
-```
-
-## References [\[^\]](#Contents)
-[1] Brian Cheung, Alex Terekhov, Yubei Chen, Pulkit Agrawal, and Bruno A. Olshausen. Superposition of many models into one. NeuroIPS 2019.
-
-[2] James Kirkpatrick, Razvan Pascanu, Neil C. Rabinowitz, Joel Veness, Guillaume Desjardins, Andrei A. Rusu, Kieran Milan, John Quan, Tiago Ramalho, Agnieszka Grabska- Barwinska, Demis Hassabis, Claudia Clopath, Dharshan Ku- maran, and Raia Hadsell. Overcoming catastrophic forget- ting in neural networks. CoRR, abs/1612.00796, 2016.
-
-[3] Andrei A. Rusu, Neil C. Rabinowitz, Guillaume Desjardins, Hubert Soyer, James Kirkpatrick, Koray Kavukcuoglu, Raz- van Pascanu, and Raia Hadsell. Progressive neural networks. CoRR, abs/1606.04671, 2016.
-
-[4] Amir R. Zamir and Alexander Sax and William B. Shen and Leonidas J. Guibas and Jitendra Malik and Silvio Savarese. Taskonomy: Disentangling Task Transfer Learning. CVPR 2018.
+- **Écarts non démontrés.** Les résultats de mars reposent sur un seul run, sans seed, évalué sur 2 000 images de validation (erreur-type d'environ ±0,75 point). Les écarts entre méthodes ne sont donc pas statistiquement établis. La version actuelle ajoute des seeds, l'évaluation sur le jeu de test complet (32 768 images) et des tests de McNemar.
+- **LoRA.** La version de mars visait des couches `Linear` qui n'existent pas dans le ResNet-50 : son « LoRA » équivalait à « features ». LoRA s'applique désormais aux convolutions.
+- **Mesures historiques.**
+  - `val_loss` était divisé par la taille du batch ; c'est maintenant la vraie loss moyenne.
+  - `train_acc` est cumulé sur toutes les epochs, comme avant ; `train_acc_last` donne celle de la dernière epoch.
+- **BatchNorm de la base gelée.** La base gelée reste en mode `train()` pendant l'entraînement, comme en mars : ses statistiques BatchNorm s'adaptent à PCam.

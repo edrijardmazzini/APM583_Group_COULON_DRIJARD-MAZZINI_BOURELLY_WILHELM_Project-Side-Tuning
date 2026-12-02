@@ -18,25 +18,32 @@ description: Carte détaillée du dépôt side-tuning / PCam — où se trouve u
 ## Ajouts du groupe
 | Fichier | Rôle |
 |---|---|
-| `tlkit/data/datasets/pcam_datasets.py` | `PCAMDataset` (charge les .h5 entièrement en RAM pour éviter l'erreur pickle h5py sous Windows avec `num_workers>0`) + `get_pcam_datasets(data_dir)` (flips, normalisation ImageNet) |
-| `scripts/demo_pcam.py` | 1ʳᵉ expérience : features gelées vs finetune vs sidetune (10k train, 20 ep) |
-| `scripts/demo_pcam_ablation.py` | Ablations : side net small/medium/large, merge alpha/MLP/product, base RN18/RN50. `demo_pcam_ablation_all.py` est un **doublon identique** |
-| `scripts/demo_pcam_optim.py` | Grille side size × epochs (5/10/20), RN50 + merge MLP |
-| `scripts/demo_pcam_benchmark.py` | 7 méthodes (features, finetune, sidetune, LoRA, adapter, prompt tuning, BitFit), 10 ep / 20k |
-| `scripts/demo_pcam_final.py` | Final adapter vs finetune vs sidetune, 10 ep / 50k, sauve des checkpoints `.pth` |
+| `pcam/data.py` | `PCAMDataset` (indices + `in_memory` : ne charge en RAM que le sous-ensemble), `resolve_paths` (noms Zenodo officiels ou anciens), `make_loader(split, n, seed)` déterministe, `get_transform` |
+| `pcam/models.py` | Tous les modèles + registre `build_model(name, pretrained)` : features, finetune, sidetune (`SidetuneMLPModel`), lora (convs), adapter, prompt_tuning, bitfit, *_rn18 ; `build_sidetune(base, side, merge)` pour ablation/optim. Noms de sous-modules identiques aux anciens scripts → `final_*.pth` se rechargent en strict |
+| `pcam/train.py` | `set_seed`, `fit` (Adam, cosine optionnel, clip 1.0), `evaluate` (acc, loss moyenne, AUC, probas), `run_method`, `results_table`, `TeeLogger` |
+| `pcam/cli.py` | Arguments communs (`--seed --eval_test --save_ckpt --*_subset --out_dir`) et `setup()` |
+| `tlkit/data/datasets/pcam_datasets.py` | Ré-export de `pcam.data` (compatibilité) |
+| `scripts/demo_pcam.py` | 1ʳᵉ expérience RN18 : features / finetune / sidetune alpha (10k train, 20 ep) |
+| `scripts/demo_pcam_ablation.py` | Ablations : side small/medium/large, merge alpha/MLP/product, base RN18/RN50 (une base neuve par config) |
+| `scripts/demo_pcam_optim.py` | Grille side × epochs (5/10/20), RN50 + merge MLP |
+| `scripts/demo_pcam_benchmark.py` | 7 méthodes, 10 ep / 20k (LoRA corrigé : sur convolutions) |
+| `scripts/demo_pcam_final.py` | Final adapter / finetune / sidetune, 10 ep / 50k, sorties `scripts/results/final_runs/seed<s>/` (+ `preds/*.npz`) |
+| `scripts/eval_pcam.py` | Évalue des `.pth` sur val/test complets sans réentraîner |
+| `scripts/summarize_pcam.py` | Moyenne ± écart-type multi-runs + McNemar exact sur les prédictions test |
+| `tests/` | pytest : données synthétiques, formes et nb de params des modèles, chargement strict des checkpoints de mars, boucle d'entraînement |
 | `scripts/generate_figures{,_v2,_v3}.py` | Figures du rapport → `figures*/` (v3 = la plus récente ; lit les JSON de `scripts/results/`, fallback codé en dur ; iCIFAR en dur) |
 | `scripts/results_viewer{,_v2}.ipynb` | Visualisation des JSON |
 | `Projet_SIDE-TUNING_...ipynb` (racine et `scripts/`), `CODE_projet_...ipynb` | Notebooks de rendu (~3 Mo, avec sorties) |
-| `emile_command.ipynb` | Install de l'env + tests. Importe `pcam_dataset` (singulier) alors que le fichier s'appelle `pcam_datasets.py` |
-| `scripts/parser.py`, `runner.py`, `visualizer.py` | Vides (placeholders) |
-| `requirements_v2.txt` | Dépendances sans versions figées (`requirements.txt` épingle torch 1.0 / tf 1.5, inutilisable) |
+| `emile_command.ipynb` | Install de l'env + tests (notebook) |
+| `requirements-pcam.txt` | Versions figées de l'env PCam (`requirements*.txt` = upstream / anciennes listes) |
+| `README.md` | README du projet PCam ; README upstream → `docs/README_upstream.md` |
 | `docs/` | Papier (`side-tuning_paper_1912.13503v4.pdf`), `rapport/` (PDF), `latex/` (`main*.tex`, `report_pcam*.tex`, `section3_pcam.tex`) |
 | `latex/` | Projet LaTeX compilable du rapport : `main.tex` (+ `main_v2`, `main_last_test`, `otherversion`), `polytechnique.sty`, logos, figures (`fig*`, `*_training_history.jpeg`…), `main.pdf`. Son `main.tex` diffère de `docs/latex/main.tex` |
 | `RAPPORT_projet_...pdf` | Rapport rendu |
 
-Les scripts autres que `demo_pcam_final.py` écrivent dans `/tmp/pcam_*` (chemins hérités) ; les JSON ont été copiés dans `scripts/results/`.
+Résultats de mars 2026 : JSON à la racine de `scripts/results/` (runs uniques, sans seed, val 2 000 images ; le « LoRA » de mars n'injectait rien = features). Nouveaux runs : `scripts/results/<expérience>/seed<seed>/`.
 
-## Architecture Side-Tuning PCam (`SidetuneModel`, `demo_pcam_final.py` / `demo_pcam_benchmark.py`)
+## Architecture Side-Tuning PCam (`pcam.models.SidetuneMLPModel`)
 ResNet-50 ImageNet **gelé** (2048 → `Linear` 512) + side net « Large » (4 conv+BN+ReLU → 512) → concat 1024 →
 merge MLP (1024→512→512) → `Linear(512, 2)`. ~2,9 M params entraînables. (Le papier utilise une fusion alpha ; le MLP gagne sur PCam.)
 

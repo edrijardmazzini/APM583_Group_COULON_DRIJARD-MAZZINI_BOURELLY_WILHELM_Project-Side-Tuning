@@ -8,17 +8,19 @@ Détails (arborescence, rôle de chaque script, résultats, dossier parent) → 
 Lancer un entraînement / régénérer les figures → skill `run-pcam-experiment`.
 
 ## Stack
-- Env : `.venv/` Python 3.8.10, torch 2.4.1+cu121, torchvision 0.19.1, h5py, numpy 1.24. Windows (Git Bash / PowerShell).
-- Code du groupe : `scripts/demo_pcam*.py`, `scripts/generate_figures_v3.py`, `tlkit/data/datasets/pcam_datasets.py`.
-  Le reste (`tlkit/`, `evkit/`, `tnt/`, `configs/`, `scripts/train_*`) = code upstream, ne pas modifier sans raison.
-- Données attendues dans `data/pcam/*.h5` — **actuellement absentes**.
-- Pas de suite de tests propre au projet (seulement `tnt/test/`, upstream, pytest).
+- Env : `.venv/` Python 3.8.10, versions figées dans `requirements-pcam.txt` (torch 2.4.1+cu121). Windows (Git Bash / PowerShell).
+  `import torch` peut être bloqué par une stratégie Windows de contrôle des applications (asmjit.dll) : à débloquer par l'utilisateur.
+- Code du groupe : paquet `pcam/` (data, models, train, cli) + `scripts/demo_pcam*.py`, `eval_pcam.py`, `summarize_pcam.py`,
+  `generate_figures_v*.py`. Le reste (`tlkit/`, `evkit/`, `tnt/`, `configs/`, `scripts/train_*`) = code upstream, ne pas modifier sans raison.
+- Données dans `data/pcam/` (noms officiels Zenodo `camelyonpatch_level_2_split_*_{x,y}.h5`).
+- Tests : `tests/` (pytest, données synthétiques). Résultats de mars 2026 = fichiers à la racine de `scripts/results/` ;
+  nouveaux runs = `scripts/results/<expérience>/seed<seed>/`.
 
 ## Commandes (depuis la racine, en module)
 ```
-.venv\Scripts\python.exe -m scripts.demo_pcam_final --epochs 10 --train_subset 50000
-.venv\Scripts\python.exe scripts\generate_figures_v3.py
-.venv\Scripts\python.exe -m pytest tnt/test -q
+.venv\Scripts\python.exe -m pytest tests -q
+.venv\Scripts\python.exe -m scripts.demo_pcam_final --seed 1 --eval_test --save_ckpt
+.venv\Scripts\python.exe -m scripts.eval_pcam --ckpt scripts\results\final_sidetune.pth --splits val test --out <json>
 ```
 Imprimer des JSON avec accents : `PYTHONIOENCODING=utf8`.
 

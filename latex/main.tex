@@ -324,15 +324,20 @@ Nous comparons side-tuning à six méthodes PEFT sur les mêmes conditions
 \hline
 \textbf{Méthode} & \textbf{Val Acc} & \textbf{Val Loss} & \textbf{Params entraînables} \\
 \hline
-Adapter Layers  & \textbf{86.7\%} & \textbf{0.0064} & 507k ($\times$0.02) \\
+LoRA$^\dagger$    & \textbf{87.4\%} & ---             & 638k ($\times$0.03) \\
+Adapter Layers  & 86.7\%          & \textbf{0.0064} & 507k ($\times$0.02) \\
 Fine-tuning     & 86.1\%          & 0.0119          & 23.5M ($\times$1)   \\
 Side-Tuning     & 82.7\%          & 0.0071          & 2.9M ($\times$0.12) \\
 BitFit          & 82.7\%          & 0.0067          & 31k ($\times$0.001) \\
 Prompt Tuning   & 81.7\%          & 0.0069          & 673k ($\times$0.03) \\
-LoRA            & 81.6\%          & 0.0071          & 4k ($\times$0.0002) \\
 Features        & 80.9\%          & 0.0072          & 4k ($\times$0.0002) \\
 \hline
 \end{tabular}
+
+\smallskip
+{\footnotesize $^\dagger$ LoRA corrigé (rang 8 sur toutes les convolutions de layer1--4), relancé
+avec seed 0~; sa loss est calculée par image et n'est pas comparable aux autres lignes
+(loss divisée par la taille du batch).}
 \end{table}
 
 Les Adapter Layers dominent~: meilleure accuracy, meilleure val\_loss, seulement
@@ -341,14 +346,53 @@ son principal avantage reste sa robustesse à l'overfitting --- le fine-tuning p
 un gap train/val de 9.8 points contre 5.8 pour side-tuning. BitFit constitue la
 surprise du benchmark~: avec seulement 31k paramètres (les biais du réseau), il
 égale side-tuning, ce qui suggère qu'une simple recalibration des activations suffit
-pour une adaptation partielle de domaine. LoRA, conçu pour les transformers, ne tire
-pas parti de l'architecture ResNet et reste proche de la baseline Features. Les
+pour une adaptation partielle de domaine. Notre première implémentation de LoRA
+n'adaptait en réalité aucune couche (4k paramètres, comme Features)~; une fois
+corrigée (rang 8 sur les convolutions, 638k paramètres), LoRA atteint 87.4\% en
+validation et 83.2\% sur le test complet, au niveau des meilleures méthodes. Les
 résultats sont confirmés sur 50k images (voir annexe~\ref{ann:pcam_benchmark})~:
 Adapter 88.4\%, Fine-tuning 87.6\%, Side-Tuning 85.6\%.
 
+\paragraph{Évaluation sur le test et plusieurs seeds.} Les chiffres ci-dessus
+reposent sur un seul run et 2\,000 images de validation (erreur-type d'environ
+$\pm$0.75 point). Nous avons donc réévalué les trois meilleures méthodes (50k
+images, 10 epochs) sur le \textbf{jeu de test complet} (32\,768 images), avec trois
+runs par méthode (le run initial et deux seeds supplémentaires)~:
+
+\begin{table}[H]
+\centering
+\caption{Benchmark final sur \textsc{PCam}~: moyenne $\pm$ écart-type sur 3 runs (50k train, 10 epochs). Val~: 2\,000 images pour les deux seeds, validation complète pour le run initial~; test~: 32\,768 images.}
+\label{tab:pcam_seeds}
+\begin{tabular}{lccc}
+\hline
+\textbf{Méthode} & \textbf{Val Acc} & \textbf{Test Acc} & \textbf{AUC test} \\
+\hline
+Adapter Layers & 87.5 $\pm$ 0.7 & 83.6 $\pm$ 1.1 & 0.929 $\pm$ 0.013 \\
+Fine-tuning    & 87.1 $\pm$ 1.0 & 83.3 $\pm$ 1.7 & 0.931 $\pm$ 0.013 \\
+Side-Tuning    & 85.4 $\pm$ 1.1 & 83.6 $\pm$ 0.9 & \textbf{0.938 $\pm$ 0.002} \\
+\hline
+\end{tabular}
+\end{table}
+
+Sur le test, les trois méthodes sont \textbf{indistinguables} (écart des moyennes
+inférieur à 0.3 point, pour des écarts-types de 1 à 1.7 point). Au sein d'un même
+run, le test de McNemar trouve souvent des différences significatives, mais leur
+sens change d'un seed à l'autre~: la variance entre runs domine l'écart entre
+méthodes. Side-tuning est la méthode la plus \textbf{stable} (plus faible
+écart-type, meilleure AUC). Toutes les méthodes perdent environ 4 points entre
+validation et test, signe d'un décalage de distribution entre ces deux splits
+(figure~\ref{fig:pcam_seeds}).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.75\textwidth]{fig6_final_seeds_bar}
+    \caption{Accuracy de validation et de test (moyenne $\pm$ écart-type sur 3 runs).}
+    \label{fig:pcam_seeds}
+\end{figure}
+
 \paragraph{Bilan.} Sur un domaine éloigné d'ImageNet, side-tuning n'est pas la
-méthode la plus performante mais offre le meilleur \textbf{compromis stabilité /
-efficacité paramétrique}. Là où le fine-tuning surperforme à courte durée mais
+méthode la plus performante en validation, fait jeu égal sur le test, et offre le
+meilleur \textbf{compromis stabilité / efficacité paramétrique}. Là où le fine-tuning surperforme à courte durée mais
 s'effondre avec plus d'epochs, side-tuning converge de façon monotone. L'alpha
 appris décroît avec la quantité de données (0.54 $\to$ 0.33), montrant que le
 modèle apprend automatiquement à s'appuyer moins sur la base ImageNet au fur et

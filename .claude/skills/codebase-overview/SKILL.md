@@ -52,13 +52,17 @@ merge MLP (1024→512→512) → `Linear(512, 2)`. ~2,9 M params entraînables. 
 |---|---|
 | `final_results.json`, `final_log.txt` (50k, 10 ep) | **adapter 88.40 %** (507k params) · finetune 87.55 % (23.5M) · sidetune 85.60 % (2.9M) |
 | `benchmark_results.json` (20k, 10 ep) | adapter 86.65 · finetune 86.10 · sidetune 82.65 · bitfit 82.65 · prompt 81.65 · lora 81.60 · features 80.85 |
+| `final_runs/seed{1,2}/` (results.json, preds/, log) | seed 1 : adapter 87.90 / ft 85.95 / st 84.50 (val) · test 84.52 / 81.40 / 83.55 ; seed 2 : val 86.65 / 87.85 / 86.60 · test 83.89 / 84.50 / 84.51 |
+| `final_summary.json` (mars + seeds 1-2, McNemar) | **test** adapter 83.6±1.1 · ft 83.3±1.7 · st 83.6±0.9 (AUC st 0.938±0.002, la meilleure) → égalité sur le test |
+| `final_test_results.json`, `final_test_preds/` | checkpoints de mars sur val et test complets |
+| `benchmark/seed0/` | LoRA corrigé (convs, 638k) val 87.40 / test 83.19 ; features val 80.95 / test 77.77 |
 | `ablation_all.json` | side small 79.3 / medium 77.05 / large 81.55 ; merge alpha 78.7 / **MLP 83.7** / product 81.3 ; base RN18 81.15 / RN50 82.5 |
 | `ablation_side_size.json` | ancienne ablation side size (RN18 + alpha) |
 | `optim_results.json` | grille 3 sides × {5,10,20} epochs |
 | `final_*.pth` | checkpoints (~100 Mo, ignorés par git) |
 | `tensorboards/{demo,ablation,optim,benchmark,final}/` | logs TensorBoard |
 
-Conclusion du rapport : side-tuning bat les features gelées et la plupart des PEFT, mais reste derrière adapter et finetune ; avantage = moins de paramètres que finetune et base intacte.
+Conclusion du rapport : side-tuning bat les features gelées et la plupart des PEFT, reste derrière adapter et finetune en validation mais fait jeu égal sur le test (3 runs) avec la plus faible variance ; avantage = moins de paramètres que finetune et base intacte. Figures : `figures_v4/` (`generate_figures_v4.py`, fig6-8 = seeds, params vs test, ROC).
 
 ## Dossier parent `Project_SIDE-TUNING/` (non versionné)
 - `pcam_DRIJARD/` (~2,9 Go) : anciennes copies des scripts (identiques), runs bruts avec checkpoints (`pcam_optim/*.pth` = 9 modèles de la grille, `pcam_demo/*.pth`, `icifar_demo/model.pth`), zips, `results_local/`.

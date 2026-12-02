@@ -82,9 +82,22 @@ Benchmark final : 50 000 images d'entraînement, 10 epochs, validation sur 2 000
 
 Détails dans `scripts/results/` et le rapport (`RAPPORT_projet_...pdf`).
 
+## Résultats multi-seeds et test (décembre 2026)
+
+Mêmes réglages, 3 runs par méthode (mars + seeds 1 et 2), test complet (32 768 images).
+Source : `scripts/results/final_summary.json` ; figures dans `figures_v4/`.
+
+| Méthode | Val acc | Test acc | AUC test |
+|---|---|---|---|
+| Adapters | 87,5 ± 0,7 % | 83,6 ± 1,1 % | 0,929 ± 0,013 |
+| Fine-tuning complet | 87,1 ± 1,0 % | 83,3 ± 1,7 % | 0,931 ± 0,013 |
+| Side-tuning | 85,4 ± 1,1 % | 83,6 ± 0,9 % | 0,938 ± 0,002 |
+
+Sur le test, les trois méthodes sont indistinguables : le test de McNemar donne des écarts significatifs à l'intérieur d'un run, mais leur sens change d'un seed à l'autre. Side-tuning est le plus stable. LoRA corrigé (seed 0, 20k images) : 87,4 % val, 83,2 % test, avec 638 k paramètres.
+
 ## Notes méthodologiques
 
-- **Écarts non démontrés.** Les résultats de mars reposent sur un seul run, sans seed, évalué sur 2 000 images de validation (erreur-type d'environ ±0,75 point). Les écarts entre méthodes ne sont donc pas statistiquement établis. La version actuelle ajoute des seeds, l'évaluation sur le jeu de test complet (32 768 images) et des tests de McNemar.
+- **Écarts non démontrés.** Les résultats de mars reposent sur un seul run, sans seed, évalué sur 2 000 images de validation (erreur-type d'environ ±0,75 point). Les écarts entre méthodes ne sont donc pas statistiquement établis. La version actuelle ajoute des seeds, l'évaluation sur le jeu de test complet (32 768 images) et des tests de McNemar ; ils confirment que le classement de mars ne tient pas sur le test.
 - **LoRA.** La version de mars visait des couches `Linear` qui n'existent pas dans le ResNet-50 : son « LoRA » équivalait à « features ». LoRA s'applique désormais aux convolutions.
 - **Mesures historiques.**
   - `val_loss` était divisé par la taille du batch ; c'est maintenant la vraie loss moyenne.

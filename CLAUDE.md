@@ -28,6 +28,9 @@ Imprimer des JSON avec accents : `PYTHONIOENCODING=utf8`.
 - Push : `git push origin projet-pcam:dependabot/pip/tensorflow-2.11.1`, seulement sur demande.
 - Ne jamais commiter `.venv/`, `data/`, `*.pth` (hors `assets/pytorch/`), `*.zip`, ni le clone imbriqué `side-tuning/` (déjà dans `.gitignore`).
 
+## Délégation (sous-agents `.claude/agents/`)
+Exploration large → `explorer` ; tests / smoke test → `test-runner` ; lecture de logs ou résultats → `log-analyzer`.
+
 ## Conventions
 - Scripts PCam autonomes (argparse, pas de sacred ni `configs/`), résultats JSON + logs dans `scripts/results/`.
 - Éviter les sorties volumineuses : pas de `ls -R`/`find` sur `.venv`, `side-tuning/`, `scripts/results/tensorboards` ;

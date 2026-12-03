@@ -491,22 +491,24 @@ def fig4_benchmark_bar():
 #  - Titre indique train_subset et epochs
 # ══════════════════════════════════════════════════════════════════════════════
 
+# Position des labels de fig5 : (x_text_en_M, y_text, ha), modifiable par generate_figures_v4
+# Tous placés soigneusement pour éviter chevauchements sur échelle log
+FIG5_LABEL_POS = {
+    'Adapter':       (0.8,   87.5,  'right'),
+    'Finetune':      (30.0,  86.8,  'left'),
+    'Side-Tuning':   (5.0,   83.5,  'left'),
+    'BitFit':        (0.006, 83.4,  'left'),
+    'Prompt Tuning': (0.3,   82.4,  'left'),
+    'LoRA':          (0.001, 81.0,  'left'),
+    'Features':      (0.001, 80.0,  'right'),
+}
+
+
 def fig5_scatter_params():
     print("  [fig5] Scatter params vs accuracy...")
 
     fig, ax = plt.subplots(figsize=(10, 6))
-
-    # Position des labels : (x_text_en_M, y_text, ha)
-    # Tous placés soigneusement pour éviter chevauchements sur échelle log
-    label_pos = {
-        'Adapter':       (0.8,   87.5,  'right'),
-        'Finetune':      (30.0,  86.8,  'left'),
-        'Side-Tuning':   (5.0,   83.5,  'left'),
-        'BitFit':        (0.006, 83.4,  'left'),
-        'Prompt Tuning': (0.3,   82.4,  'left'),
-        'LoRA':          (0.001, 81.0,  'left'),
-        'Features':      (0.001, 80.0,  'right'),
-    }
+    label_pos = FIG5_LABEL_POS
 
     LABEL_MAP = {
         'features': 'Features', 'finetune': 'Finetune', 'sidetune': 'Side-Tuning',

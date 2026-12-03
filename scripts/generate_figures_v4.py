@@ -163,9 +163,29 @@ def fig8_roc_test():
     _save(fig, 'fig8_roc_test.pdf')
 
 
+def use_corrected_lora():
+    """Remplace dans v3.BENCHMARK (fig4, fig5) le LoRA de mars, qui n'adaptait aucune couche,
+    par le LoRA sur convolutions de benchmark/seed0 (mêmes réglages : 20k, 10 epochs)."""
+    path = os.path.join(RESULTS_DIR, 'benchmark', 'seed0', 'benchmark_results.json')
+    if not os.path.exists(path):
+        print(f"    ⚠ {path} absent — fig4/fig5 gardent l'ancien LoRA")
+        return
+    with open(path, encoding='utf-8') as f:
+        lora = next((r for r in json.load(f) if r['method'] == 'lora'), None)
+    if lora is None:
+        return
+    v3.BENCHMARK = [r for r in v3.BENCHMARK if r['method'].lower() != 'lora'] + [
+        {'method': 'LoRA', 'val_acc': lora['val_acc'], 'train_acc': lora['train_acc'],
+         'n_params': lora['n_params']}]
+    v3.FIG5_LABEL_POS['LoRA'] = (0.12, 88.6, 'right')
+    v3.FIG5_LABEL_POS['Adapter'] = (0.15, 85.6, 'right')  # sinon le label recouvre le point LoRA
+    print(f"  ✓ LoRA corrigé : val {lora['val_acc']:.2f} %, {lora['n_params']:,} params")
+
+
 if __name__ == '__main__':
     os.makedirs(FIGURES_DIR, exist_ok=True)
     v3.FIGURES_DIR = FIGURES_DIR  # les fonctions v3 écrivent dans figures_v4/
+    use_corrected_lora()
     print(f"\nGénération des figures → {FIGURES_DIR}\n")
     v3.fig0_icifar()
     fig1_pcam_samples()

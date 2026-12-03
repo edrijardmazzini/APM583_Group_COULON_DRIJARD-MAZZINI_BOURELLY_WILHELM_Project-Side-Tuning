@@ -599,7 +599,7 @@ L'\textbf{extension à FashionMNIST et PatchCamelyon} met en lumière un avantag
     \centering
     \includegraphics[width=\textwidth]{fig4_benchmark_bar}
     \caption{Val et train accuracy des 7 méthodes PEFT
-             (Base=ResNet-50, 20k train, 10 epochs).}
+             (Base=ResNet-50, 20k train, 10 epochs~; LoRA corrigé, seed 0).}
     \label{ann:pcam_benchmark}
 \end{figure}
 
@@ -607,9 +607,9 @@ L'\textbf{extension à FashionMNIST et PatchCamelyon} met en lumière un avantag
     \centering
     \includegraphics[width=0.75\textwidth]{fig5_scatter_params}
     \caption{Efficacité paramétrique : val accuracy en fonction du nombre
-             de paramètres entraînables (échelle log). Adapter Layers offre
-             le meilleur rapport accuracy / paramètres parmi les méthodes
-             compétitives.}
+             de paramètres entraînables (échelle log). Adapter Layers et LoRA
+             (corrigé) offrent le meilleur rapport accuracy / paramètres parmi
+             les méthodes compétitives.}
     \label{ann:pcam_scatter}
 \end{figure}
 

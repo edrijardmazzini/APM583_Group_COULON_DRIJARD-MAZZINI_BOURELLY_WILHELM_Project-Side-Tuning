@@ -55,6 +55,7 @@ merge MLP (1024→512→512) → `Linear(512, 2)`. ~2,9 M params entraînables. 
 | `final_runs/seed{1,2}/` (results.json, preds/, log) | seed 1 : adapter 87.90 / ft 85.95 / st 84.50 (val) · test 84.52 / 81.40 / 83.55 ; seed 2 : val 86.65 / 87.85 / 86.60 · test 83.89 / 84.50 / 84.51 |
 | `final_summary.json` (mars + seeds 1-2, McNemar) | **test** adapter 83.6±1.1 · ft 83.3±1.7 · st 83.6±0.9 (AUC st 0.938±0.002, la meilleure) → égalité sur le test |
 | `final_test_results.json`, `final_test_preds/` | checkpoints de mars sur val et test complets |
+| `final_full/seed0/`, `final_full/summary.json` (train complet 262k, 10 ep, `--lazy --num_workers 4`) | val st 89.40 / adapter 88.15 / ft 86.90 · test 82.76 / 82.82 / 82.55 (McNemar p > 0.1) → égalité, pas mieux qu'à 50k |
 | `benchmark/seed0/` | LoRA corrigé (convs, 638k) val 87.40 / test 83.19 ; features val 80.95 / test 77.77 |
 | `ablation_all.json` | side small 79.3 / medium 77.05 / large 81.55 ; merge alpha 78.7 / **MLP 83.7** / product 81.3 ; base RN18 81.15 / RN50 82.5 |
 | `ablation_side_size.json` | ancienne ablation side size (RN18 + alpha) |

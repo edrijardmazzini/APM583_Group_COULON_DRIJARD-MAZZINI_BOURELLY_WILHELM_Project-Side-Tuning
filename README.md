@@ -95,6 +95,16 @@ Source : `scripts/results/final_summary.json` ; figures dans `figures_v4/`.
 
 Sur le test, les trois méthodes sont indistinguables : le test de McNemar donne des écarts significatifs à l'intérieur d'un run, mais leur sens change d'un seed à l'autre. Side-tuning est le plus stable. LoRA corrigé (seed 0, 20k images) : 87,4 % val, 83,2 % test, avec 638 k paramètres.
 
+**Train complet** (262 144 images, 10 epochs, seed 0, un run ; `scripts/results/final_full/`) :
+
+| Méthode | Val acc | Test acc | AUC test |
+|---|---|---|---|
+| Side-tuning | 89,40 % | 82,76 % | 0,927 |
+| Adapters | 88,15 % | 82,82 % | 0,932 |
+| Fine-tuning complet | 86,90 % | 82,55 % | 0,919 |
+
+Side-tuning passe en tête en validation, mais sur le test les trois méthodes restent à égalité (McNemar, p > 0,1) et un peu sous les runs à 50k : plus de données ne réduit pas l'écart validation / test. Pour ce run, le train est lu à la volée depuis le h5 (`--lazy --num_workers 4`), car le charger en RAM demanderait 7,2 Go.
+
 ## Notes méthodologiques
 
 - **Écarts non démontrés.** Les résultats de mars reposent sur un seul run, sans seed, évalué sur 2 000 images de validation (erreur-type d'environ ±0,75 point). Les écarts entre méthodes ne sont donc pas statistiquement établis. La version actuelle ajoute des seeds, l'évaluation sur le jeu de test complet (32 768 images) et des tests de McNemar ; ils confirment que le classement de mars ne tient pas sur le test.

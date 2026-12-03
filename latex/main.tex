@@ -390,6 +390,16 @@ validation et test, signe d'un décalage de distribution entre ces deux splits
     \label{fig:pcam_seeds}
 \end{figure}
 
+\paragraph{Train complet.} Nous avons enfin entraîné les trois méthodes sur
+l'intégralité du split d'entraînement (262\,144 images, 10 epochs, un seul run).
+En validation, side-tuning passe en tête (89.4\%, contre 88.2\% pour les adapters
+et 86.9\% pour le fine-tuning). Sur le test, les trois méthodes restent au même
+niveau (82.8\%, 82.8\% et 82.6\%), sans différence significative (McNemar,
+$p > 0.1$ pour toutes les paires) et légèrement en dessous des runs à 50k images.
+Multiplier les données par cinq ne réduit donc pas l'écart validation / test~:
+le facteur limitant semble être le décalage de distribution entre les splits,
+pas la quantité de données.
+
 \paragraph{Bilan.} Sur un domaine éloigné d'ImageNet, side-tuning n'est pas la
 méthode la plus performante en validation, fait jeu égal sur le test, et offre le
 meilleur \textbf{compromis stabilité / efficacité paramétrique}. Là où le fine-tuning surperforme à courte durée mais
